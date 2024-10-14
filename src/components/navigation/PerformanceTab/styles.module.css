@@ -1,0 +1,41 @@
+.main {
+  width: 100%;
+}
+
+.heading {
+  margin: 0;
+  font-weight: 500;
+}
+
+.leading {
+  margin: 0;
+}
+
+.select {
+  width: 150px;
+}
+
+.table {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-collapse: collapse;
+
+  thead tr {
+    font-weight: 700;
+  }
+
+  td {
+    border: 1px solid #ddd;
+    border-collapse: collapse;
+    padding: 8px 16px;
+    text-align: right;
+  }
+}
+
+.textLeft {
+  text-align: left !important;
+}
+
+.textCenter {
+  text-align: center !important;
+}

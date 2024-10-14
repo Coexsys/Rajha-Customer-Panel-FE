@@ -1,0 +1,33 @@
+.main {
+  width: 100%;
+}
+
+.heading {
+  margin: 0;
+  font-weight: 500;
+}
+
+.leading {
+  margin: 0;
+}
+
+.resource {
+  font-size: 14px;
+  line-height: 1;
+  margin: 0;
+}
+
+.column {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.iconContainer {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  border-radius: 3px;
+}

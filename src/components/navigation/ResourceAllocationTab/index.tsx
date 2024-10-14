@@ -1,0 +1,387 @@
+import { useEffect, useState, useContext, useRef } from "react";
+import { Space, message } from "antd";
+import {
+  GanttComponent,
+  EditDialogFieldsDirective,
+  DayMarkers,
+  EditDialogFieldDirective,
+  Inject,
+  Edit,
+  Selection,
+  Resize,
+  Toolbar,
+  ColumnsDirective,
+  ColumnDirective,
+  ExcelExport,
+  PdfExport,
+} from "@syncfusion/ej2-react-gantt";
+import type {
+  TimelineSettingsModel,
+  EditSettingsModel,
+} from "@syncfusion/ej2-react-gantt";
+import { DropDownList } from "@syncfusion/ej2-dropdowns";
+import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
+import { GlobalContext } from "../../../lib/context";
+import request from "../../../utils/request";
+import { MILESTONES } from "../../../lib/constants";
+import dayjs from "dayjs";
+import styles from "./styles.module.css";
+
+const ResourceAllocationTab = () => {
+  const ganttRef = useRef<GanttComponent>(null);
+  const { currentProject, owners } = useContext(GlobalContext);
+  const [messageApi, contextHolder] = message.useMessage();
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [visibleAllocation, setVisibleAllocation] = useState<boolean>(true);
+
+  let elem: any;
+  let dropdownlistObj: any;
+  let dropdownlist = {
+    create: () => {
+      elem = document.createElement("input");
+      return elem;
+    },
+    read: () => {
+      return dropdownlistObj.value;
+    },
+    destroy: () => {
+      dropdownlistObj.destroy();
+    },
+    write: (args: any) => {
+      dropdownlistObj = new DropDownList({
+        dataSource: MILESTONES.map((r: string) => ({ id: r, text: r })),
+        fields: { text: "text", value: "id" },
+        value: args.rowData[args.column.field],
+        floatLabelType: "Auto",
+      });
+      dropdownlistObj.appendTo(elem);
+    },
+  };
+
+  const processData = (tasks: any[]) => {
+    const taskMap: any = {};
+
+    tasks.forEach((task: any) => {
+      task.subtasks = [];
+
+      // Set HoursCharged and HoursLeft
+      if (!task.StartDate || !task.EndDate) {
+        task.HoursLeft = null;
+      } else {
+        const startDate = dayjs(task.StartDate, "MM/DD/YYYY");
+        const endDate = dayjs(task.EndDate, "MM/DD/YYYY");
+        const duration = endDate.diff(startDate, "day") + 1;
+        const hoursLeft = 8 * duration * (1 - task.Progress / 100);
+        task.HoursLeft = hoursLeft.toFixed(2);
+      }
+      task.HoursCharged = 0;
+
+      // Set Resources
+      task.resources = task.Resources.split(",")
+        .filter((r: string) => r !== "")
+        .map((r: string) => parseInt(r));
+
+      taskMap[task.TaskID] = task;
+    });
+
+    const out: any[] = [];
+
+    tasks.forEach((task) => {
+      if (task.ParentTaskId === 0) {
+        out.push(task);
+      } else {
+        const parentTask = taskMap[task.ParentTaskId];
+        if (parentTask) {
+          parentTask.subtasks.push(task);
+        }
+      }
+    });
+
+    return out;
+  };
+
+  const fetchTasks = async () => {
+    try {
+      const _tasks: any = await request.post("tasks/get", {
+        id: currentProject["project_id"],
+      });
+      setTasks(processData(_tasks));
+    } catch (error: any) {
+      messageApi.error(error.message);
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, [
+    currentProject["project_id"],
+    currentProject["schedule_start_date"],
+    currentProject["schedule_end_date"],
+  ]);
+
+  const taskFields = {
+    id: "TaskID",
+    name: "TaskName",
+    startDate: "StartDate",
+    endDate: "EndDate",
+    duration: "Duration",
+    hoursCharged: "HoursCharged",
+    hoursLeft: "HoursLeft",
+    resourceInfo: "resources",
+    progress: "Progress",
+    dependency: "Predecessor",
+    child: "subtasks",
+  };
+  const resourceFields = {
+    id: "id",
+    name: "name",
+  };
+  const editSettings: EditSettingsModel = {
+    allowEditing: currentProject["project_status"] === "Open",
+  };
+  const toolbar = [
+    "ExpandAll",
+    "CollapseAll",
+    {
+      text: "Show/Hide Overallocation",
+      tooltipText: "Show/Hide Overallocation",
+      id: "showhidebar",
+    },
+    "ZoomIn",
+    "ZoomOut",
+    "ZoomToFit",
+    "ExcelExport",
+    "CsvExport",
+    "PdfExport",
+  ];
+  const timelineSettings: TimelineSettingsModel = {
+    topTier: {
+      unit: "Week",
+      format: "MMM dd, y",
+    },
+    bottomTier: { unit: "Day" },
+  };
+
+  const resourcesTemplate = (props: any) => {
+    return props.taskData.resources.map((r: any) => (
+      <div key={r["id"]} className={styles.resource}>
+        &nbsp;&nbsp;&nbsp;{r["name"]}&nbsp;&nbsp;&nbsp;
+      </div>
+    ));
+  };
+
+  const hoursChargedTemplate = (props: any) => {
+    if (
+      props.taskData.HoursCharged === null ||
+      props.taskData.HoursCharged === undefined
+    ) {
+      return null;
+    } else {
+      return props.taskData.HoursCharged + " hours";
+    }
+  };
+
+  const hoursLeftTemplate = (props: any) => {
+    if (
+      props.taskData.HoursLeft === null ||
+      props.taskData.HoursLeft === undefined
+    ) {
+      return null;
+    } else {
+      return props.taskData.HoursLeft + " hours";
+    }
+  };
+
+  const milestoneTemplate = (props: any) => {
+    if (props.taskData.Milestone) {
+      return <div className={styles.tag}>{props.taskData.Milestone}</div>;
+    } else {
+      return null;
+    }
+  };
+
+  const onClickToolbar = (args: ClickEventArgs) => {
+    if (args.item.id === "showhidebar") {
+      setVisibleAllocation((prev) => !prev);
+    } else if (args.item.id?.endsWith("_excelexport")) {
+      ganttRef.current!.excelExport();
+    } else if (args.item.id?.endsWith("_csvexport")) {
+      ganttRef.current!.csvExport();
+    } else if (args.item.id?.endsWith("_pdfexport")) {
+      ganttRef.current!.pdfExport({
+        fitToWidthSettings: { isFitToWidth: true },
+      });
+    }
+  };
+
+  const onBeforeAction = (args: any) => {
+    if (args.requestType === "beforeOpenEditDialog") {
+      args.cancel = true;
+    }
+  };
+
+  const onAction = async (args: any) => {
+    try {
+      switch (args.requestType) {
+        case "save": {
+          const resourceIds = args.data.taskData.resources.map(
+            (resource: any) => resource.id
+          );
+          const result: any = await request.post("tasks/update_resource", {
+            id: currentProject["project_id"],
+            data: {
+              TaskID: args.data.TaskID,
+              Resources: resourceIds.join(","),
+              Milestone: args.data.Milestone,
+            },
+          });
+          setTasks(processData(result));
+          break;
+        }
+      }
+    } catch (error: any) {
+      messageApi.error(error.message);
+      await fetchTasks();
+    }
+  };
+
+  return (
+    <Space direction="vertical" size="large" className={styles.main}>
+      {contextHolder}
+      {dayjs(currentProject["schedule_start_date"], "MM/DD/YYYY").isValid() &&
+      dayjs(currentProject["schedule_end_date"], "MM/DD/YYYY").isValid() ? (
+        <GanttComponent
+          ref={ganttRef}
+          includeWeekend={true}
+          highlightWeekends={true}
+          dataSource={tasks}
+          dateFormat="MMM dd, y"
+          treeColumnIndex={1}
+          allowSelection={true}
+          showColumnMenu={false}
+          allowUnscheduledTasks={true}
+          projectStartDate={dayjs(
+            currentProject["schedule_start_date"],
+            "MM/DD/YYYY"
+          )
+            .subtract(1, "day")
+            .format("MM/DD/YYYY")}
+          projectEndDate={dayjs(
+            currentProject["schedule_end_date"],
+            "MM/DD/YYYY"
+          )
+            .add(12, "day")
+            .format("MM/DD/YYYY")}
+          taskFields={taskFields}
+          timelineSettings={timelineSettings}
+          splitterSettings={{ position: "50%" }}
+          height="600px"
+          editSettings={editSettings}
+          gridLines="Both"
+          toolbar={toolbar}
+          labelSettings={{ rightLabel: "resources", taskLabel: "Progress" }}
+          loadingIndicator={{ indicatorType: "Shimmer" }}
+          toolbarClick={onClickToolbar}
+          showOverAllocation={visibleAllocation}
+          resourceFields={resourceFields}
+          resources={owners}
+          allowResizing={true}
+          workUnit="Hour"
+          allowExcelExport={true}
+          allowPdfExport={true}
+          actionBegin={onBeforeAction}
+          actionComplete={onAction}
+        >
+          <ColumnsDirective>
+            <ColumnDirective
+              field="TaskID"
+              width="50"
+              visible={false}
+            ></ColumnDirective>
+            <ColumnDirective
+              field="TaskName"
+              headerText="Task Name"
+              width="300"
+              clipMode="EllipsisWithTooltip"
+              allowEditing={false}
+            ></ColumnDirective>
+            <ColumnDirective
+              field="StartDate"
+              visible={false}
+              allowEditing={false}
+            ></ColumnDirective>
+            <ColumnDirective
+              field="EndDate"
+              visible={false}
+              allowEditing={false}
+            ></ColumnDirective>
+            <ColumnDirective
+              field="Progress"
+              visible={false}
+              allowEditing={false}
+            ></ColumnDirective>
+            <ColumnDirective
+              field="resources"
+              headerText="Resources"
+              width={300}
+              template={resourcesTemplate}
+              clipMode="EllipsisWithTooltip"
+            ></ColumnDirective>
+            <ColumnDirective
+              field="HoursCharged"
+              headerText="HoursCharged"
+              allowEditing={false}
+              template={hoursChargedTemplate}
+              textAlign="Right"
+            ></ColumnDirective>
+            <ColumnDirective
+              field="Duration"
+              textAlign="Right"
+              allowEditing={false}
+            ></ColumnDirective>
+            <ColumnDirective
+              field="HoursLeft"
+              headerText="HoursLeft"
+              allowEditing={false}
+              template={hoursLeftTemplate}
+              textAlign="Right"
+            ></ColumnDirective>
+            <ColumnDirective
+              field="Milestone"
+              headerText="Milestone"
+              editType="dropdownedit"
+              width="120"
+              template={milestoneTemplate}
+              edit={dropdownlist}
+            ></ColumnDirective>
+          </ColumnsDirective>
+          <EditDialogFieldsDirective>
+            <EditDialogFieldDirective
+              type="General"
+              headerText="General"
+            ></EditDialogFieldDirective>
+          </EditDialogFieldsDirective>
+          <Inject
+            services={[
+              Edit,
+              Selection,
+              Toolbar,
+              Resize,
+              DayMarkers,
+              ExcelExport,
+              PdfExport,
+            ]}
+          />
+        </GanttComponent>
+      ) : (
+        <div>
+          Please select&nbsp;
+          <span className={styles.heading}>Schedule Start Date</span> and&nbsp;
+          <span className={styles.heading}>Schedule End Date</span>
+        </div>
+      )}
+    </Space>
+  );
+};
+
+export { ResourceAllocationTab };
