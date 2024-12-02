@@ -47,8 +47,8 @@ const checkToken = (token: string) => {
 
     axios
       .post(
-        // "https://ylot.com/cxspsa_bk/api/auth/check",
-        "http://localhost:8000/api/auth/check",
+        "https://ylot.com/cxspsa_bk/api/auth/check",
+        // "http://localhost:8000/api/auth/check",
         {},
         { headers: { Authorization: token } }
       )
