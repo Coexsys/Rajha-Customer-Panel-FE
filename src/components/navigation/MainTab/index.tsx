@@ -10,6 +10,7 @@ import {
   Inject,
   Edit,
   Resize,
+  RowDD,
   Selection,
   Toolbar,
   ContextMenu,
@@ -34,7 +35,9 @@ const MainTab = () => {
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
 
-    tasks.forEach((task: any) => {
+    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
+
+    tasks.forEach((task: any, index) => {
       task.subtasks = [];
 
       // Set ScheduleDate, ActualDate
@@ -66,7 +69,30 @@ const MainTab = () => {
     return out;
   };
 
+  const serializeTasks = (tasks: any[]) => {
+    const out: any[] = [];
+
+    const serialize = (tasks: any[]) => {
+      tasks.forEach((task: any) => {
+        out.push({ TaskID: task.TaskID });
+
+        if (task.subtasks && task.subtasks.length > 0) {
+          serialize(task.subtasks);
+        }
+      });
+    };
+
+    serialize(tasks);
+
+    return out.map((r: any, TaskIndex: number) => ({ ...r, TaskIndex }));
+  };
+
   const fetchTasks = async () => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const _tasks: any = await request.post("tasks/get", {
@@ -186,6 +212,7 @@ const MainTab = () => {
           setTasks(processData(_tasks));
           break;
         }
+
         case "save": {
           const _tasks: any = await request.post("tasks/update", {
             id: currentProject["project_id"],
@@ -194,11 +221,49 @@ const MainTab = () => {
           setTasks(processData(_tasks));
           break;
         }
+
         case "delete": {
           const _tasks: any = await request.post("tasks/update", {
             id: currentProject["project_id"],
             data: args.modifiedTaskData,
             target: args.data[0]?.TaskID || null,
+          });
+          setTasks(processData(_tasks));
+          ganttRef.current?.refresh();
+          break;
+        }
+
+        case "rowDropped": {
+          const orders = serializeTasks(tasks);
+          const dropped = args.dropRecord;
+          const modified = args.modifiedRecords;
+
+          if (!modified.some((r: any) => r.TaskID === dropped.TaskID)) {
+            modified.push(dropped);
+          }
+
+          modified.forEach((m: any) => {
+            const taskid = m.TaskID;
+            orders.some((o: any) => {
+              if (o.TaskID == taskid) {
+                o.StartDate = m.StartDate;
+                o.EndDate = m.EndDate;
+                o.Progress = m.Progress;
+                o.Predecessor = m.Predecessor;
+                o.TaskIndex = m.index;
+                o.ParentTaskId = m.parentItem?.taskId
+                  ? m.parentItem?.taskId
+                  : null;
+                return true;
+              } else {
+                return false;
+              }
+            });
+          });
+
+          const _tasks: any = await request.post("tasks/update_index", {
+            id: currentProject["project_id"],
+            tasks: orders,
           });
           setTasks(processData(_tasks));
           ganttRef.current?.refresh();
@@ -260,6 +325,7 @@ const MainTab = () => {
       labelSettings={{ leftLabel: "TaskName", taskLabel: "Progress" }}
       loadingIndicator={{ indicatorType: "Shimmer" }}
       enableContextMenu={true}
+      allowRowDragAndDrop={true}
       allowResizing={true}
       contextMenuItems={contextMenuItems}
       toolbarClick={onClickToolbar}
@@ -269,11 +335,7 @@ const MainTab = () => {
       actionComplete={onAction}
     >
       <ColumnsDirective>
-        <ColumnDirective
-          field="TaskID"
-          width="50"
-          textAlign="Right"
-        ></ColumnDirective>
+        <ColumnDirective field="TaskID" width="50"></ColumnDirective>
         <ColumnDirective
           field="TaskName"
           headerText="Task Name"
@@ -338,6 +400,7 @@ const MainTab = () => {
           Selection,
           Toolbar,
           Resize,
+          RowDD,
           DayMarkers,
           ContextMenu,
           ExcelExport,

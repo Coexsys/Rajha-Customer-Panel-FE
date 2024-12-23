@@ -11,6 +11,15 @@ type FieldType = {
   other: string;
 };
 
+const emptyProject: any = {
+  project_id: null,
+  project_name: "",
+  schedule_start_date: null,
+  schedule_end_date: null,
+  project_status: "Closed",
+  project_owner: 0,
+};
+
 const SignIn = () => {
   const { setAuth, setCurrentProject, setProjects, setProfile, setOwners } =
     useContext(GlobalContext);
@@ -36,8 +45,20 @@ const SignIn = () => {
       request.setToken(result.token);
       setAuth(true);
       setProfile(result.user);
-      setCurrentProject(result.projects[0]);
-      setProjects(result.projects);
+      setProjects(
+        result.projects.sort((a: any, b: any) => {
+          if (a.project_name > b.project_name) {
+            return 1;
+          } else if (a.project_name < b.project_name) {
+            return -1;
+          } else {
+            return 0;
+          }
+        })
+      );
+      setCurrentProject(
+        result.projects.length > 0 ? result.projects[0] : emptyProject
+      );
       setOwners(result.owners);
     } catch (error: any) {
       if (error.target && error.target.trim() !== "") {
@@ -63,7 +84,7 @@ const SignIn = () => {
     <div className="d-flex flex-column justify-center items-center h-screen">
       <Card width={400} padding={40} className="mb-2">
         <img
-          src="/images/logo.png"
+          src="/images/logo.jpg"
           alt=""
           className="mb-4"
           style={{ width: 120 }}

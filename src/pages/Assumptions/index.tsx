@@ -12,6 +12,11 @@ const Assumptions = () => {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     (async function () {
       try {
         setLoading(true);
@@ -57,7 +62,9 @@ const Assumptions = () => {
           </Select>
         </FormLabel>
 
-        <Button href="/assumptions/create">New Assumption</Button>
+        {currentProject["project_id"] && (
+          <Button href="/assumptions/create">New Assumption</Button>
+        )}
       </div>
 
       <div className="flex-auto overflow-auto">

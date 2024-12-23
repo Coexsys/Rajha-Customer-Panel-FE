@@ -12,6 +12,11 @@ const Requirements = () => {
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     (async function () {
       try {
         setLoading(true);
@@ -57,7 +62,9 @@ const Requirements = () => {
           </Select>
         </FormLabel>
 
-        <Button href="/requirements/create">New Requirement</Button>
+        {currentProject["project_id"] && (
+          <Button href="/requirements/create">New Requirement</Button>
+        )}
       </div>
 
       <div className="flex-auto overflow-auto">

@@ -26,6 +26,8 @@ const CriticalPathTab = () => {
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
 
+    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
+
     tasks.forEach((task: any) => {
       task.subtasks = [];
       taskMap[task.TaskID] = task;
@@ -48,6 +50,11 @@ const CriticalPathTab = () => {
   };
 
   const fetchTasks = async () => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const _tasks: any = await request.post("tasks/get", {
@@ -165,11 +172,7 @@ const CriticalPathTab = () => {
       allowPdfExport={true}
     >
       <ColumnsDirective>
-        <ColumnDirective
-          field="TaskID"
-          width="70"
-          textAlign="Right"
-        ></ColumnDirective>
+        <ColumnDirective field="TaskID" width="70"></ColumnDirective>
         <ColumnDirective
           field="TaskName"
           headerText="Job Name"

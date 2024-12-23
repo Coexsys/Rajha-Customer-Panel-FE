@@ -14,6 +14,14 @@ const defaultProfile: any = {};
 const defaultCurrentProject = {};
 const defaultProjects: any[] = [];
 const defaultOwners: any[] = [];
+const emptyProject: any = {
+  project_id: null,
+  project_name: "",
+  schedule_start_date: null,
+  schedule_end_date: null,
+  project_status: "Closed",
+  project_owner: 0,
+};
 
 type GlobalContextType = {
   auth: boolean;
@@ -75,15 +83,27 @@ export const GlobalContextProvider = ({ children }: GlobalContextProps) => {
             setAuth(true);
             setToken(token);
             setProfile(result.user);
-            setProjects(result.projects);
-            setCurrentProject(result.projects[0]);
+            setProjects(
+              result.projects.sort((a: any, b: any) => {
+                if (a.project_name > b.project_name) {
+                  return 1;
+                } else if (a.project_name < b.project_name) {
+                  return -1;
+                } else {
+                  return 0;
+                }
+              })
+            );
+            setCurrentProject(
+              result.projects.length > 0 ? result.projects[0] : emptyProject
+            );
             setOwners(result.owners);
             request.setToken(token);
           } else {
             setAuth(false);
             setToken(null);
             setProfile({});
-            setCurrentProject({});
+            setCurrentProject(emptyProject);
             setProjects([]);
             request.clearToken();
           }

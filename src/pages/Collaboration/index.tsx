@@ -1,5 +1,5 @@
 import { useEffect, useState, useContext, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   RichTextEditorComponent,
   Toolbar,
@@ -60,13 +60,6 @@ const Collaboration = () => {
   var mentionRef: any;
   const [loading, setLoading] = useState<boolean>(true);
   const [sendLoading, setSendLoading] = useState<boolean>(false);
-  const navigate = useNavigate();
-
-  // Get Authors from Owners
-  const authors: any = {};
-  owners.forEach((r: any) => {
-    authors[r["id"]] = r["name"];
-  });
 
   const itemTemplate = (item: any) => {
     return (
@@ -136,6 +129,12 @@ const Collaboration = () => {
   }, [hasPermission]);
 
   useEffect(() => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      setHasPermission(false);
+      return;
+    }
+
     (async function () {
       try {
         setLoading(true);
@@ -228,10 +227,8 @@ const Collaboration = () => {
         {comments.map((r: any) => (
           <CommentItem
             key={r["id"]}
-            author={
-              profile["id"] === r["user_id"] ? "You" : authors[r["user_id"]]
-            }
-            name={authors[r["user_id"]]}
+            author={profile["id"] === r["user_id"] ? "You" : r["user_name"]}
+            name={r["user_name"]}
             content={r["html_text"]}
             datetime={r["datetime"]}
           />

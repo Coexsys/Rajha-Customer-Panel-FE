@@ -1,5 +1,5 @@
 import { useEffect, useState, useContext, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Select, message } from "antd";
 import { FormLabel } from "../../components/common";
 import {
@@ -12,7 +12,6 @@ import {
 } from "@syncfusion/ej2-react-filemanager";
 import { DocumentEditorContainerComponent } from "@syncfusion/ej2-react-documenteditor";
 import { GlobalContext } from "../../lib/context";
-import { IconBan } from "@tabler/icons-react";
 import request from "../../utils/request";
 
 const ProjectDocuments = () => {
@@ -20,7 +19,6 @@ const ProjectDocuments = () => {
   const { currentProject, setCurrentProject, projects } =
     useContext(GlobalContext);
   const [loading, setLoading] = useState<boolean>(true);
-  const [hasPermission, setHasPermission] = useState<boolean>(true);
 
   const editorRef = useRef<DocumentEditorContainerComponent>(null);
 
@@ -56,14 +54,6 @@ const ProjectDocuments = () => {
       id: "2",
       isFile: false,
       name: "Assumptions",
-      parentId: "0",
-      type: "folder",
-    },
-    {
-      hasChild: false,
-      id: "3",
-      isFile: false,
-      name: "Deliverables",
       parentId: "0",
       type: "folder",
     },
@@ -116,13 +106,17 @@ const ProjectDocuments = () => {
   };
 
   useEffect(() => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     (async function () {
       try {
         setLoading(true);
         const result: any = await request.post("projects/documents", {
           id: currentProject["project_id"],
         });
-        setHasPermission(result["hasPermission"]);
         setData([
           ...folders,
           ...result["requirements"].map((r: any) => ({
@@ -153,20 +147,6 @@ const ProjectDocuments = () => {
             updatedBy: r["last_updated_by"] || "",
             updatedAt: r["last_update_date"] || "",
           })),
-          ...result["deliverables"].map((r: any) => ({
-            hasChild: false,
-            docId: r["id"],
-            isFile: true,
-            name: r["title"],
-            parentId: "3",
-            type: ".docx",
-            category: "deliverables",
-            content: r["content"],
-            createdBy: r["created_by"] || "",
-            createdAt: r["creation_date"] || "",
-            updatedBy: r["last_updated_by"] || "",
-            updatedAt: r["last_update_date"] || "",
-          })),
         ]);
       } catch (error: any) {
         message.error(error.message);
@@ -182,20 +162,6 @@ const ProjectDocuments = () => {
 
   if (loading) {
     return <div className="d-grid-center h-full">Loading...</div>;
-  }
-
-  if (!loading && !hasPermission) {
-    return (
-      <div className="d-flex flex-column justify-center items-center gap-2 h-full">
-        <p className="d-flex items-center gap-1">
-          <IconBan size={16} color="#f00" />
-          You're Not Assigned To This Project.
-        </p>
-        <Link to="/navigation" className="text-secondary underline">
-          Go Back
-        </Link>
-      </div>
-    );
   }
 
   return (
@@ -217,12 +183,15 @@ const ProjectDocuments = () => {
       <div className="flex-auto overflow-hidden">
         <FileManagerComponent
           ref={fmRef}
+          id="psa-fm"
           fileSystemData={data as any}
           toolbarSettings={{ items: ["CopyLink", "Export"] }}
           toolbarClick={onToolbarClick}
           contextMenuSettings={{ visible: false }}
           fileOpen={onOpenFile}
           fileSelect={onSelectFile}
+          fileDropped={() => false}
+          allowDragAndDrop={false}
           height="100%"
           showItemCheckBoxes={false}
           detailsViewSettings={{

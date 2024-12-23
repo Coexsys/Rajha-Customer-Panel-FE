@@ -1,7 +1,7 @@
 import { useContext } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, Navigate } from "react-router-dom";
 import { Header } from "../layouts";
-import { Navigate } from "./Navigate";
+import { HardNavigate } from "./HardNavigate";
 import Loading from "./Loading";
 import { GlobalContext } from "../lib/context";
 
@@ -15,8 +15,10 @@ const AdminLayout = () => {
       <Header />
       <Outlet />
     </>
+  ) : process.env.NODE_ENV === "production" ? (
+    <HardNavigate to="/cxspsa/auth/signin" />
   ) : (
-    <Navigate to="/cxspsa/auth/signin" />
+    <Navigate to="/auth/signin" />
   );
 };
 

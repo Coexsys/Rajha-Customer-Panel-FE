@@ -24,11 +24,17 @@ const BaselineTab = () => {
   const [loading, setLoading] = useState<boolean>(true);
 
   const fetchTasks = async () => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const _tasks: any = await request.post("tasks/get", {
         id: currentProject["project_id"],
       });
+      _tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
       setTasks(_tasks);
     } catch (error: any) {
       message.error(error.message);

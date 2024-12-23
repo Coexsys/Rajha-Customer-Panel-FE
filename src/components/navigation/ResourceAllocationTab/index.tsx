@@ -60,6 +60,8 @@ const ResourceAllocationTab = () => {
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
 
+    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
+
     tasks.forEach((task: any) => {
       task.subtasks = [];
 
@@ -100,6 +102,11 @@ const ResourceAllocationTab = () => {
   };
 
   const fetchTasks = async () => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const _tasks: any = await request.post("tasks/get", {
@@ -165,11 +172,13 @@ const ResourceAllocationTab = () => {
   };
 
   const resourcesTemplate = (props: any) => {
-    return props.taskData.resources.map((r: any) => (
-      <div key={r["id"]} className="resource">
-        &nbsp;&nbsp;&nbsp;{r["name"]}&nbsp;&nbsp;&nbsp;
-      </div>
-    ));
+    return props.taskData.resources
+      .filter((r: any) => !!r["name"])
+      .map((r: any) => (
+        <div key={r["id"]} className="resource">
+          &nbsp;&nbsp;&nbsp;{r["name"]}&nbsp;&nbsp;&nbsp;
+        </div>
+      ));
   };
 
   const hoursChargedTemplate = (props: any) => {

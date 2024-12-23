@@ -88,6 +88,11 @@ const PerformanceTab = () => {
   };
 
   useEffect(() => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     (async function () {
       try {
         setLoading(true);

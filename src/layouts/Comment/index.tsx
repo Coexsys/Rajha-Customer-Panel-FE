@@ -149,6 +149,12 @@ const Comment = () => {
   }, [hasPermission]);
 
   useEffect(() => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      setHasPermission(false);
+      return;
+    }
+
     (async function () {
       try {
         setLoading(true);
@@ -245,11 +251,9 @@ const Comment = () => {
                 <CommentItem
                   key={r["id"]}
                   author={
-                    profile["id"] === r["user_id"]
-                      ? "You"
-                      : authors[r["user_id"]]
+                    profile["id"] === r["user_id"] ? "You" : r["user_name"]
                   }
-                  name={authors[r["user_id"]]}
+                  name={r["user_name"]}
                   content={r["html_text"]}
                   datetime={r["datetime"]}
                 />

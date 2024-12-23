@@ -28,6 +28,8 @@ const ResourceViewTab = () => {
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
 
+    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
+
     tasks.forEach((task: any) => {
       task.subtasks = [];
 
@@ -68,6 +70,11 @@ const ResourceViewTab = () => {
   };
 
   const fetchTasks = async () => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const result: any = await request.post("tasks/get", {

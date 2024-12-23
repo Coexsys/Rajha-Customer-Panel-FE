@@ -12,17 +12,14 @@ const Header = () => {
     <header className="bg-white py-3 border-bottom">
       <div className="d-flex justify-between items-center h-10 container">
         <Link to="/">
-          <img src="/images/logo.png" alt="" style={{ height: 40 }} />
+          <img src="/images/logo.jpg" alt="" style={{ height: 40 }} />
         </Link>
 
         <div className="d-flex items-center">
           {profile["user_role"] === "Admin" && (
-            <Link
-              to="https://ylot.com/cxspsa/dashboard"
-              className="mx-4 text-nowrap text-primary"
-            >
+            <a href="/cxspsa/dashboard" className="mx-4 text-primary">
               Admin Workbench
-            </Link>
+            </a>
           )}
 
           <Notification />

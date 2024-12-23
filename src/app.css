@@ -95,14 +95,8 @@ select:focus {
 
 .container {
   padding: 0 16px;
-  max-width: 1340px;
+  max-width: 1600px;
   margin: 0 auto;
-}
-
-@media screen and (max-width: 1400px) {
-  .container {
-    max-width: 1140px;
-  }
 }
 
 .relative {
@@ -871,6 +865,28 @@ select:focus {
 
 .e-toolbar .e-toolbar-item .e-tbar-btn {
   background-color: #fff;
+}
+
+.e-fe-overlay {
+  display: none !important;
+}
+
+.e-empty-inner-content {
+  display: none !important;
+}
+
+.e-dlg-container.e-fe-popup.e-dlg-center-center {
+  display: none !important;
+  visibility: hidden !important;
+  z-index: -999 !important;
+}
+
+.e-headercell.e-sort-icon {
+  padding: 8px !important;
+}
+
+td.e-rowdragdrop.e-rowdragdropcell + td.e-rowcell {
+  border-left: 1px solid #ddd;
 }
 
 .logo {

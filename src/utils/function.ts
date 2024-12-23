@@ -1,4 +1,6 @@
 export const getAbbreviation = (name: string) => {
+  if (!name) return "S";
+
   const nameParts = name.trim().split(" ");
   let abbreviation = "";
 

@@ -7,7 +7,13 @@ import {
 import { Dropdown, Input, message, Select } from "antd";
 import type { MenuProps } from "antd";
 import { FormLabel, Button } from "../../components/common";
-import { IconEye } from "@tabler/icons-react";
+import {
+  IconDotsVertical,
+  IconLock,
+  IconLockOpen,
+  IconTrash,
+  IconDownload,
+} from "@tabler/icons-react";
 import { SEVERITIES } from "../../lib/constants";
 import { GlobalContext } from "../../lib/context";
 import request from "../../utils/request";
@@ -35,6 +41,10 @@ const Requirement = () => {
   };
 
   const fetchRequirement = async (reqId: string) => {
+    if (!currentProject["project_id"]) {
+      return;
+    }
+
     try {
       if (reqId === "create") {
         setReqId("");
@@ -65,6 +75,17 @@ const Requirement = () => {
       }
     } catch (error: any) {
       message.error(error.message);
+    }
+  };
+
+  const onDownload = () => {
+    if (editorRef.current) {
+      if (!title) {
+        message.error("Input title");
+        return;
+      }
+
+      editorRef.current.documentEditor.save(title, "Docx");
     }
   };
 
@@ -129,18 +150,33 @@ const Requirement = () => {
     {
       key: "1",
       label: (
-        <div onClick={onToggleLock} style={{ width: 120 }}>
-          {locked ? "Unlock" : "Lock"}
+        <div onClick={onDownload} style={{ width: 80 }}>
+          Download
         </div>
       ),
+      icon: <IconDownload color="#666" size={20} />,
     },
     {
       key: "2",
       label: (
-        <div onClick={onDelete} style={{ width: 120 }}>
+        <div onClick={onToggleLock} style={{ width: 80 }}>
+          {locked ? "Unlock" : "Lock"}
+        </div>
+      ),
+      icon: locked ? (
+        <IconLockOpen color="#666" size={20} />
+      ) : (
+        <IconLock color="#666" size={20} />
+      ),
+    },
+    {
+      key: "3",
+      label: (
+        <div onClick={onDelete} style={{ width: 80 }}>
           Delete
         </div>
       ),
+      icon: <IconTrash color="#666" size={20} />,
     },
   ];
 
@@ -161,6 +197,10 @@ const Requirement = () => {
   }, [id]);
 
   let editorRef = useRef<DocumentEditorContainerComponent>(null);
+
+  if (!currentProject["project_id"]) {
+    return null;
+  }
 
   return (
     <div className="d-flex flex-column py-4 h-full overflow-hidden">
@@ -204,9 +244,13 @@ const Requirement = () => {
         </div>
 
         {id !== "create" && (
-          <Dropdown menu={{ items }} trigger={["click"]}>
-            <div className="d-grid-center bg-secondary border w-8 h-8 cursor-pointer round-6">
-              <IconEye color="#fff" size={20} />
+          <Dropdown
+            menu={{ items }}
+            trigger={["click"]}
+            placement="bottomRight"
+          >
+            <div className="d-grid-center w-8 h-8 text-secondary cursor-pointer round-6">
+              <IconDotsVertical size={20} />
             </div>
           </Dropdown>
         )}

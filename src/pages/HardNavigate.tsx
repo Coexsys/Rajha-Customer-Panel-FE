@@ -1,10 +1,10 @@
 import { useLayoutEffect } from "react";
 
-export interface NavigateProps {
+export interface HardNavigateProps {
   to: string;
 }
 
-export const Navigate = ({ to = "/" }: NavigateProps) => {
+export const HardNavigate = ({ to = "/" }: HardNavigateProps) => {
   useLayoutEffect(() => {
     location.href = to;
   }, []);

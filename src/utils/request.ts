@@ -23,6 +23,17 @@ const post = (endpoint: string, payload: any = {}) => {
       .post(endpoint, payload, option)
       .then(({ data }) => resolve(data))
       .catch((error) => {
+        if (
+          error?.response?.data?.message === "Unauthorized" ||
+          error?.message === "Unauthorized"
+        ) {
+          location.href =
+            process.env.NODE_ENV === "production"
+              ? "/cxspsa/auth/signin"
+              : "/psa/auth/signin";
+          return;
+        }
+
         if (error.response && error.response.data) {
           reject({
             ...error.response.data,
@@ -47,8 +58,10 @@ const checkToken = (token: string) => {
 
     axios
       .post(
-        "https://ylot.com/cxspsa_bk/api/auth/check",
-        // "http://localhost:8000/api/auth/check",
+        process.env.NODE_ENV === "production"
+          ? "https://ylot.com/cxspsa_bk/api/auth/check"
+          : "auth/check",
+        // ? "https://pm.coexsys.com/cxspsa_bk/api/auth/check"
         {},
         { headers: { Authorization: token } }
       )

@@ -2,7 +2,7 @@ import { useRoutes } from "react-router-dom";
 
 // Layouts
 import AdminLayout from "./pages/AdminLayout";
-// import AuthLayout from "./pages/AuthLayout";
+import AuthLayout from "./pages/AuthLayout";
 import NavLayout from "./pages/NavLayout";
 
 // Pages
@@ -40,19 +40,22 @@ function App() {
         },
       ],
     },
-    // {
-    //   path: "/auth",
-    //   element: <AuthLayout />,
-    //   children: [
-    //     { path: "signin", element: <SignIn /> },
-    //     { path: "signup", element: <SignUp /> },
-    //   ],
-    // },
     {
       path: "*",
       element: <NotFound />,
     },
   ];
+
+  if (process.env.NODE_ENV !== "production") {
+    routes.push({
+      path: "/auth",
+      element: <AuthLayout />,
+      children: [
+        { path: "signin", element: <SignIn /> },
+        { path: "signup", element: <SignUp /> },
+      ],
+    });
+  }
 
   return useRoutes(routes);
 }

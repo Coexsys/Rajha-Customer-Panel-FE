@@ -27,6 +27,8 @@ const TaskTimelineTab = () => {
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
 
+    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
+
     tasks.forEach((task: any) => {
       task.subtasks = [];
       taskMap[task.TaskID] = task;
@@ -49,6 +51,11 @@ const TaskTimelineTab = () => {
   };
 
   const fetchTasks = async () => {
+    if (!currentProject["project_id"]) {
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       const _tasks: any = await request.post("tasks/get", {
