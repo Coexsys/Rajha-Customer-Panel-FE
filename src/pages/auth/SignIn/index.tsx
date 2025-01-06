@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Card, Button, Input } from "../../../components/common";
 import { GlobalContext } from "../../../lib/context";
 import { IconMail, IconLock } from "@tabler/icons-react";
+import { sortProjectsFunc } from "../../../utils/functions";
 import request from "../../../utils/request";
 
 type FieldType = {
@@ -45,17 +46,7 @@ const SignIn = () => {
       request.setToken(result.token);
       setAuth(true);
       setProfile(result.user);
-      setProjects(
-        result.projects.sort((a: any, b: any) => {
-          if (a.project_name > b.project_name) {
-            return 1;
-          } else if (a.project_name < b.project_name) {
-            return -1;
-          } else {
-            return 0;
-          }
-        })
-      );
+      setProjects(result.projects.sort(sortProjectsFunc));
       setCurrentProject(
         result.projects.length > 0 ? result.projects[0] : emptyProject
       );

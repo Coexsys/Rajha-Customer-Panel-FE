@@ -17,7 +17,7 @@ import { GlobalContext } from "../../lib/context";
 import { IconBan } from "@tabler/icons-react";
 import Pusher from "pusher-js";
 import request from "../../utils/request";
-import { getAbbreviation } from "../../utils/function";
+import { getAbbreviation } from "../../utils/functions";
 import moment from "moment";
 import styles from "./styles.module.css";
 

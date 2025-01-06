@@ -8,7 +8,7 @@ const option: AxiosRequestConfig = {
 };
 
 const setToken = (token: string) => {
-  axios.defaults.headers.common["Authorization"] = token;
+  axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
   localStorage.setItem("cxspsa", token);
 };
 
@@ -63,10 +63,21 @@ const checkToken = (token: string) => {
           : "auth/check",
         // ? "https://pm.coexsys.com/cxspsa_bk/api/auth/check"
         {},
-        { headers: { Authorization: token } }
+        { headers: { Authorization: `Bearer ${token}` } }
       )
       .then(({ data }) => resolve(data))
       .catch((error) => {
+        if (
+          error?.response?.data?.message === "Unauthorized" ||
+          error?.message === "Unauthorized"
+        ) {
+          location.href =
+            process.env.NODE_ENV === "production"
+              ? "/cxspsa/auth/signin"
+              : "/psa/auth/signin";
+          return;
+        }
+
         if (error.response && error.response.data) {
           reject({
             ...error.response.data,

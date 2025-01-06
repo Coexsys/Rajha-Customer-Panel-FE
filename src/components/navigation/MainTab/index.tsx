@@ -164,14 +164,8 @@ const MainTab = () => {
   const contextMenuItems: any = [
     "TaskInformation",
     "DeleteTask",
-    "Save",
-    "Cancel",
-    "SortAscending",
-    "SortDescending",
     "Add",
     "DeleteDependency",
-    "Indent",
-    "Outdent",
   ];
 
   const progressTemplate = (props: any) => {

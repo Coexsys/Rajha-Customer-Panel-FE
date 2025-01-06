@@ -14,3 +14,13 @@ export const getAbbreviation = (name: string) => {
 
   return abbreviation.toUpperCase();
 };
+
+export const sortProjectsFunc = (a: any, b: any) => {
+  if (a.project_name.toLowerCase() > b.project_name.toLowerCase()) {
+    return 1;
+  } else if (a.project_name.toLowerCase() < b.project_name.toLowerCase()) {
+    return -1;
+  } else {
+    return 0;
+  }
+};

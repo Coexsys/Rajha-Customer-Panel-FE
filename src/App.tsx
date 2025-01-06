@@ -18,7 +18,7 @@ import Assumption from "./pages/Assumption";
 import ProjectDocuments from "./pages/ProjectDocuments";
 import NotFound from "./pages/NotFound";
 
-function App() {
+const App = () => {
   const routes = [
     {
       path: "",
@@ -58,6 +58,6 @@ function App() {
   }
 
   return useRoutes(routes);
-}
+};
 
 export default App;

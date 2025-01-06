@@ -5,6 +5,7 @@ import {
   useLayoutEffect,
   createContext,
 } from "react";
+import { sortProjectsFunc } from "../utils/functions";
 import request from "../utils/request";
 
 const defaultAuth = false;
@@ -83,17 +84,7 @@ export const GlobalContextProvider = ({ children }: GlobalContextProps) => {
             setAuth(true);
             setToken(token);
             setProfile(result.user);
-            setProjects(
-              result.projects.sort((a: any, b: any) => {
-                if (a.project_name > b.project_name) {
-                  return 1;
-                } else if (a.project_name < b.project_name) {
-                  return -1;
-                } else {
-                  return 0;
-                }
-              })
-            );
+            setProjects(result.projects.sort(sortProjectsFunc));
             setCurrentProject(
               result.projects.length > 0 ? result.projects[0] : emptyProject
             );

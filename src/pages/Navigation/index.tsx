@@ -16,6 +16,7 @@ import { Comment } from "../../layouts";
 import { IconButton } from "../../components/common";
 import { GlobalContext } from "../../lib/context";
 import request from "../../utils/request";
+import { sortProjectsFunc } from "../../utils/functions";
 import dayjs from "dayjs";
 
 const Navigation = () => {
@@ -107,7 +108,7 @@ const Navigation = () => {
         name,
         owner,
       });
-      setProjects(_projects);
+      setProjects(_projects.sort(sortProjectsFunc));
       const createdProject = _projects[_projects.length - 1];
       setCurrentProject(createdProject);
       setSetting({
@@ -132,7 +133,7 @@ const Navigation = () => {
     try {
       setSaveLoading(true);
       const _projects: any = await request.post("projects/update", setting);
-      setProjects(_projects);
+      setProjects(_projects.sort(sortProjectsFunc));
       setChanged(false);
       setCurrentProject((prev: any) => ({
         ...prev,
@@ -155,7 +156,7 @@ const Navigation = () => {
         const _projects: any = await request.post("projects/close", {
           id: currentProject["project_id"],
         });
-        setProjects(_projects);
+        setProjects(_projects.sort(sortProjectsFunc));
         setCurrentProject((prev: any) => ({
           ...prev,
           project_status: "Closed",
