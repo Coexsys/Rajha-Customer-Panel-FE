@@ -16,8 +16,8 @@ import { IconButton } from "../../components/common";
 import { Button } from "../../components/common";
 import { IconMessage2 } from "@tabler/icons-react";
 import Pusher from "pusher-js";
-import request from "../../utils/request";
-import { getAbbreviation } from "../../utils/functions";
+import request from "../../lib/request";
+import { getAbbreviation } from "../../lib/functions";
 import moment from "moment";
 import styles from "./styles.module.css";
 

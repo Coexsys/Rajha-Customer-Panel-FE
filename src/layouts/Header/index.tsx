@@ -9,10 +9,10 @@ const Header = () => {
   const { profile } = useContext(GlobalContext);
 
   return (
-    <header className="bg-white py-3 border-bottom">
-      <div className="d-flex justify-between items-center h-10 container">
+    <header className="bg-white py-2 border-bottom">
+      <div className="d-flex justify-between items-center h-5 container">
         <Link to="/">
-          <img src="/images/logo.jpg" alt="" style={{ height: 40 }} />
+          <img src="/images/logo.jpg" alt="" style={{ height: 20 }} />
         </Link>
 
         <div className="d-flex items-center">

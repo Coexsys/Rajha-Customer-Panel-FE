@@ -3,7 +3,7 @@ import { Popover } from "antd";
 import { Button } from "../../common";
 import { IconCaretDownFilled } from "@tabler/icons-react";
 import { GlobalContext } from "../../../lib/context";
-import request from "../../../utils/request";
+import request from "../../../lib/request";
 
 const ProfileButton = () => {
   const { setAuth, profile, setProfile } = useContext(GlobalContext);

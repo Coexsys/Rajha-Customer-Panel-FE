@@ -5,7 +5,7 @@ import {
   ColumnsDirective,
   ColumnDirective,
 } from "@syncfusion/ej2-react-kanban";
-import request from "../../../utils/request";
+import request from "../../../lib/request";
 import { GlobalContext } from "../../../lib/context";
 import { MILESTONES } from "../../../lib/constants";
 import {

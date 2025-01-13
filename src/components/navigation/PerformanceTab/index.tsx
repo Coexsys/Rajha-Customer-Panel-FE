@@ -3,7 +3,7 @@ import { Select, message } from "antd";
 import { Button } from "../../common";
 import ReactApexChart from "react-apexcharts";
 import { GlobalContext } from "../../../lib/context";
-import request from "../../../utils/request";
+import request from "../../../lib/request";
 
 const PerformanceTab = () => {
   const { currentProject } = useContext(GlobalContext);

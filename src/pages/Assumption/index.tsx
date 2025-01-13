@@ -15,7 +15,7 @@ import {
   IconDownload,
 } from "@tabler/icons-react";
 import { GlobalContext } from "../../lib/context";
-import request from "../../utils/request";
+import request from "../../lib/request";
 
 DocumentEditorContainerComponent.Inject(Toolbar);
 

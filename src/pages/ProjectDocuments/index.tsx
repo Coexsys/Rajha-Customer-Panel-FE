@@ -12,7 +12,7 @@ import {
 } from "@syncfusion/ej2-react-filemanager";
 import { DocumentEditorContainerComponent } from "@syncfusion/ej2-react-documenteditor";
 import { GlobalContext } from "../../lib/context";
-import request from "../../utils/request";
+import request from "../../lib/request";
 
 const ProjectDocuments = () => {
   const fmRef = useRef<FileManagerComponent>(null);
@@ -165,7 +165,7 @@ const ProjectDocuments = () => {
   }
 
   return (
-    <div className="d-flex flex-column py-6 h-full overflow-hidden">
+    <div className="d-flex flex-column pt-6 pb-4 h-full overflow-hidden">
       <FormLabel label="Project" className="mb-4">
         <Select
           value={currentProject["project_id"]}

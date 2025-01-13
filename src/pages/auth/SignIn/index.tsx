@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { Card, Button, Input } from "../../../components/common";
 import { GlobalContext } from "../../../lib/context";
 import { IconMail, IconLock } from "@tabler/icons-react";
-import { sortProjectsFunc } from "../../../utils/functions";
-import request from "../../../utils/request";
+import { sortProjectsFunc } from "../../../lib/functions";
+import request from "../../../lib/request";
 
 type FieldType = {
   email: string;

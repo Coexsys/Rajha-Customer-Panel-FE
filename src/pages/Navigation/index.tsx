@@ -15,8 +15,8 @@ import {
 import { Comment } from "../../layouts";
 import { IconButton } from "../../components/common";
 import { GlobalContext } from "../../lib/context";
-import request from "../../utils/request";
-import { sortProjectsFunc } from "../../utils/functions";
+import request from "../../lib/request";
+import { sortProjectsFunc } from "../../lib/functions";
 import dayjs from "dayjs";
 
 const Navigation = () => {
@@ -218,7 +218,7 @@ const Navigation = () => {
     ) : null;
 
   return (
-    <div className="d-flex flex-column gap-6 py-6 h-full">
+    <div className="d-flex flex-column gap-2 pt-5 pb-4 h-full">
       <div className="d-flex justify-between items-center gap-2 nogrow noshrink">
         <div className="d-flex items-center">
           <FormLabel label="Project">

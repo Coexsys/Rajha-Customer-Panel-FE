@@ -19,10 +19,11 @@ import {
   ExcelExport,
   PdfExport,
 } from "@syncfusion/ej2-react-gantt";
+import { Select } from "../../common";
 import type { TimelineSettingsModel } from "@syncfusion/ej2-react-gantt";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
-import request from "../../../utils/request";
+import request from "../../../lib/request";
 import dayjs from "dayjs";
 
 const MainTab = () => {
@@ -114,6 +115,18 @@ const MainTab = () => {
     currentProject["schedule_end_date"],
   ]);
 
+  const onViewModeChange = (e: any) => {
+    if (ganttRef.current) {
+      if (e.target.value == "Grid") {
+        ganttRef.current.setSplitterPosition("100%", "position");
+      } else if (e.target.value == "Chart") {
+        ganttRef.current.setSplitterPosition("0%", "position");
+      } else {
+        ganttRef.current.setSplitterPosition("50%", "position");
+      }
+    }
+  };
+
   const taskFields = {
     id: "TaskID",
     name: "TaskName",
@@ -152,6 +165,21 @@ const MainTab = () => {
     "ExcelExport",
     "CsvExport",
     "PdfExport",
+    {
+      id: "viewmode",
+      template: () => (
+        <Select
+          width={100}
+          height={28}
+          className="mb-1"
+          onChange={onViewModeChange}
+        >
+          <option value="Default">Default</option>
+          <option value="Grid">Grid</option>
+          <option value="Chart">Chart</option>
+        </Select>
+      ),
+    },
   ];
   const timelineSettings: TimelineSettingsModel = {
     topTier: {
@@ -166,6 +194,8 @@ const MainTab = () => {
     "DeleteTask",
     "Add",
     "DeleteDependency",
+    "Indent",
+    "Outdent",
   ];
 
   const progressTemplate = (props: any) => {
@@ -204,6 +234,7 @@ const MainTab = () => {
             },
           });
           setTasks(processData(_tasks));
+          ganttRef.current?.refresh();
           break;
         }
 
@@ -213,6 +244,7 @@ const MainTab = () => {
             data: args.modifiedTaskData,
           });
           setTasks(processData(_tasks));
+          ganttRef.current?.refresh();
           break;
         }
 
@@ -221,6 +253,35 @@ const MainTab = () => {
             id: currentProject["project_id"],
             data: args.modifiedTaskData,
             target: args.data[0]?.TaskID || null,
+          });
+          setTasks(processData(_tasks));
+          ganttRef.current?.refresh();
+          break;
+        }
+
+        case "indented": {
+          console.log(ganttRef.current?.dataSource);
+          console.log(args.modifiedRecords.slice());
+          const _tasks: any = await request.post("tasks/update", {
+            id: currentProject["project_id"],
+            data: args.modifiedRecords.slice().map((r: any) => ({
+              ...r,
+              ParentTaskId: r?.parentItem?.taskId,
+            })),
+          });
+          setTasks(processData(_tasks));
+          ganttRef.current?.refresh();
+          break;
+        }
+
+        case "outdented": {
+          console.log(args.modifiedRecords.slice());
+          const _tasks: any = await request.post("tasks/update", {
+            id: currentProject["project_id"],
+            data: args.modifiedRecords.slice().map((r: any) => ({
+              ...r,
+              ParentTaskId: r?.parentItem?.taskId,
+            })),
           });
           setTasks(processData(_tasks));
           ganttRef.current?.refresh();

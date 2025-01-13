@@ -4,7 +4,7 @@ import { Select, Card, Button } from "../../components/common";
 import { StatisticsCard } from "../../components/dashboard";
 import ReactApexChart from "react-apexcharts";
 import moment from "moment";
-import request from "../../utils/request";
+import request from "../../lib/request";
 
 const Dashboard = () => {
   const [data, setData] = useState<any>({
@@ -66,7 +66,7 @@ const Dashboard = () => {
   return (
     <div
       className="py-4 overflow-auto"
-      style={{ height: "calc(100vh - 65px)" }}
+      style={{ height: "calc(100vh - 38px)" }}
     >
       <div className="container">
         <div className="d-flex justify-between items-center mb-4">

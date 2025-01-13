@@ -11,13 +11,13 @@ import {
   QuickToolbar,
 } from "@syncfusion/ej2-react-richtexteditor";
 import { MentionComponent } from "@syncfusion/ej2-react-dropdowns";
-import { Button } from "../../components/common";
-import { message } from "antd";
+import { FormLabel, Button } from "../../components/common";
+import { Select, message } from "antd";
 import { GlobalContext } from "../../lib/context";
 import { IconBan } from "@tabler/icons-react";
 import Pusher from "pusher-js";
-import request from "../../utils/request";
-import { getAbbreviation } from "../../utils/functions";
+import request from "../../lib/request";
+import { getAbbreviation } from "../../lib/functions";
 import moment from "moment";
 import styles from "./styles.module.css";
 
@@ -52,7 +52,8 @@ const CommentItem = ({ author, name, content, datetime }: CommentProps) => {
 };
 
 const Collaboration = () => {
-  const { currentProject, owners, profile } = useContext(GlobalContext);
+  const { currentProject, setCurrentProject, projects, owners, profile } =
+    useContext(GlobalContext);
   const [comments, setComments] = useState<any[]>([]);
   const [hasPermission, setHasPermission] = useState<boolean>(true);
   const bottomRef = useRef<any>(null);
@@ -165,6 +166,16 @@ const Collaboration = () => {
     currentProject["schedule_end_date"],
   ]);
 
+  const onChangeProject = (value: number) => {
+    const proj = projects.filter((r) => r["project_id"] === value);
+
+    if (proj.length === 0) {
+      setCurrentProject(projects[0]);
+    } else {
+      setCurrentProject(proj[0]);
+    }
+  };
+
   const onSend = async () => {
     if (!inputRef) return;
 
@@ -199,85 +210,101 @@ const Collaboration = () => {
     }
   };
 
-  if (loading) {
-    return <div className="d-grid-center h-full">Loading...</div>;
-  }
-
-  if (!loading && !hasPermission) {
-    return (
-      <div className="d-flex flex-column justify-center items-center gap-2 h-full">
-        <p className="d-flex items-center gap-1">
-          <IconBan size={16} color="#f00" />
-          You're Not Assigned To This Project.
-        </p>
-        <Link to="/navigation" className="text-secondary underline">
-          Go Back
-        </Link>
-      </div>
-    );
-  }
-
   return (
-    <div className="d-flex flex-column py-4 h-full overflow-hidden">
-      <p className="mb-4 text-secondary nogrow noshrink title">
-        {currentProject["project_name"]}
-      </p>
-
-      <div className="flex-auto bg-white mb-4 p-4 border overflow-auto round-4">
-        {comments.map((r: any) => (
-          <CommentItem
-            key={r["id"]}
-            author={profile["id"] === r["user_id"] ? "You" : r["user_name"]}
-            name={r["user_name"]}
-            content={r["html_text"]}
-            datetime={r["datetime"]}
-          />
-        ))}
-        <div ref={bottomRef}></div>
-      </div>
-
-      <div className="relative nogrow noshrink">
-        <RichTextEditorComponent
-          ref={(ref) => (inputRef = ref)}
-          height={200}
-          id="mention_integration"
-          toolbarSettings={{ items: items }}
-          actionBegin={onActionBegin}
+    <div className="d-flex flex-column pt-6 pb-4 h-full overflow-hidden">
+      <FormLabel label="Project" className="mb-4">
+        <Select
+          value={currentProject["project_id"]}
+          onChange={onChangeProject}
+          style={{ width: 200 }}
         >
-          <Inject
-            services={[
-              Toolbar,
-              HtmlEditor,
-              Table,
-              FormatPainter,
-              PasteCleanup,
-              QuickToolbar,
-            ]}
-          />
-        </RichTextEditorComponent>
+          {projects.map((project: any) => (
+            <Select.Option key={project.project_id} value={project.project_id}>
+              {project.project_name}
+            </Select.Option>
+          ))}
+        </Select>
+      </FormLabel>
 
-        <MentionComponent
-          ref={(ref) => (mentionRef = ref)}
-          target="#mention_integration_rte-edit-view"
-          suggestionCount={999}
-          showMentionChar={false}
-          allowSpaces={true}
-          dataSource={owners}
-          fields={{ text: "name" }}
-          popupWidth="250px"
-          popupHeight="200px"
-          itemTemplate={itemTemplate}
-          displayTemplate={displayTemplate}
-        ></MentionComponent>
+      {loading && (
+        <div className="flex-auto">
+          <div className="d-grid-center h-full">Loading...</div>
+        </div>
+      )}
 
-        <Button
-          className="right-4 bottom-4 z-10 absolute"
-          loading={sendLoading}
-          onClick={onSend}
-        >
-          Comment
-        </Button>
-      </div>
+      {!loading && !hasPermission && (
+        <div className="flex-auto">
+          <div className="d-flex flex-column justify-center items-center gap-2 h-full">
+            <p className="d-flex items-center gap-1">
+              <IconBan size={16} color="#f00" />
+              You're Not Assigned To This Project.
+            </p>
+            <Link to="/navigation" className="text-secondary underline">
+              Go Back
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {!loading && hasPermission && (
+        <>
+          <div className="flex-auto bg-white mb-4 p-4 border overflow-auto round-4">
+            {comments.map((r: any) => (
+              <CommentItem
+                key={r["id"]}
+                author={profile["id"] === r["user_id"] ? "You" : r["user_name"]}
+                name={r["user_name"]}
+                content={r["html_text"]}
+                datetime={r["datetime"]}
+              />
+            ))}
+            <div ref={bottomRef}></div>
+          </div>
+
+          <div className="relative nogrow noshrink">
+            <RichTextEditorComponent
+              ref={(ref) => (inputRef = ref)}
+              height={200}
+              id="mention_integration"
+              toolbarSettings={{ items: items }}
+              actionBegin={onActionBegin}
+            >
+              <Inject
+                services={[
+                  Toolbar,
+                  HtmlEditor,
+                  Table,
+                  FormatPainter,
+                  PasteCleanup,
+                  QuickToolbar,
+                ]}
+              />
+            </RichTextEditorComponent>
+
+            <MentionComponent
+              ref={(ref) => (mentionRef = ref)}
+              target="#mention_integration_rte-edit-view"
+              suggestionCount={999}
+              showMentionChar={false}
+              allowSpaces={true}
+              dataSource={owners}
+              fields={{ text: "name" }}
+              popupWidth="250px"
+              popupHeight="200px"
+              itemTemplate={itemTemplate}
+              displayTemplate={displayTemplate}
+            ></MentionComponent>
+
+            <Button
+              className="right-4 bottom-4 z-10 absolute"
+              loading={sendLoading}
+              onClick={onSend}
+            >
+              Comment
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 };

@@ -19,10 +19,11 @@ import type {
   TimelineSettingsModel,
   EditSettingsModel,
 } from "@syncfusion/ej2-react-gantt";
+import { Select } from "../../common";
 import { DropDownList } from "@syncfusion/ej2-dropdowns";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
-import request from "../../../utils/request";
+import request from "../../../lib/request";
 import { MILESTONES } from "../../../lib/constants";
 import dayjs from "dayjs";
 
@@ -128,6 +129,18 @@ const ResourceAllocationTab = () => {
     currentProject["schedule_end_date"],
   ]);
 
+  const onViewModeChange = (e: any) => {
+    if (ganttRef.current) {
+      if (e.target.value == "Grid") {
+        ganttRef.current.setSplitterPosition("100%", "position");
+      } else if (e.target.value == "Chart") {
+        ganttRef.current.setSplitterPosition("0%", "position");
+      } else {
+        ganttRef.current.setSplitterPosition("50%", "position");
+      }
+    }
+  };
+
   const taskFields = {
     id: "TaskID",
     name: "TaskName",
@@ -162,6 +175,21 @@ const ResourceAllocationTab = () => {
     "ExcelExport",
     "CsvExport",
     "PdfExport",
+    {
+      id: "viewmode",
+      template: () => (
+        <Select
+          width={100}
+          height={28}
+          className="mb-1"
+          onChange={onViewModeChange}
+        >
+          <option value="Default">Default</option>
+          <option value="Grid">Grid</option>
+          <option value="Chart">Chart</option>
+        </Select>
+      ),
+    },
   ];
   const timelineSettings: TimelineSettingsModel = {
     topTier: {

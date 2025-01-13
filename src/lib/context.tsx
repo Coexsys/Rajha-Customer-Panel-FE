@@ -5,8 +5,8 @@ import {
   useLayoutEffect,
   createContext,
 } from "react";
-import { sortProjectsFunc } from "../utils/functions";
-import request from "../utils/request";
+import { sortProjectsFunc } from "./functions";
+import request from "./request";
 
 const defaultAuth = false;
 const defaultLoading = true;

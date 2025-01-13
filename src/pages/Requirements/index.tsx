@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { Select, message } from "antd";
 import { FormLabel, Button } from "../../components/common";
 import { GlobalContext } from "../../lib/context";
-import request from "../../utils/request";
+import request from "../../lib/request";
 
 const Requirements = () => {
   const { currentProject, setCurrentProject, projects } =
@@ -43,8 +43,8 @@ const Requirements = () => {
   };
 
   return (
-    <div className="d-flex flex-column py-6 h-full">
-      <div className="d-flex justify-between mb-6 nogrow noshrink">
+    <div className="d-flex flex-column pt-6 pb-4 h-full">
+      <div className="d-flex justify-between mb-4 nogrow noshrink">
         <FormLabel label="Project">
           <Select
             value={currentProject["project_id"]}

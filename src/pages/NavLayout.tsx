@@ -7,7 +7,7 @@ const NavLayout = () => {
       <Navbar />
       <div
         className="overflow-hidden container"
-        style={{ height: "calc(100vh - 117px)" }}
+        style={{ height: "calc(100vh - 76px)" }}
       >
         <Outlet />
       </div>

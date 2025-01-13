@@ -11,10 +11,11 @@ import {
   ExcelExport,
   PdfExport,
 } from "@syncfusion/ej2-react-gantt";
+import { Select } from "../../common";
 import type { TimelineSettingsModel } from "@syncfusion/ej2-react-gantt";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
-import request from "../../../utils/request";
+import request from "../../../lib/request";
 import dayjs from "dayjs";
 
 const BaselineTab = () => {
@@ -51,6 +52,18 @@ const BaselineTab = () => {
     currentProject["schedule_end_date"],
   ]);
 
+  const onViewModeChange = (e: any) => {
+    if (ganttRef.current) {
+      if (e.target.value == "Grid") {
+        ganttRef.current.setSplitterPosition("100%", "position");
+      } else if (e.target.value == "Chart") {
+        ganttRef.current.setSplitterPosition("0%", "position");
+      } else {
+        ganttRef.current.setSplitterPosition("50%", "position");
+      }
+    }
+  };
+
   const taskFields = {
     id: "TaskID",
     name: "TaskName",
@@ -69,6 +82,21 @@ const BaselineTab = () => {
     "ExcelExport",
     "CsvExport",
     "PdfExport",
+    {
+      id: "viewmode",
+      template: () => (
+        <Select
+          width={100}
+          height={28}
+          className="mb-1"
+          onChange={onViewModeChange}
+        >
+          <option value="Default">Default</option>
+          <option value="Grid">Grid</option>
+          <option value="Chart">Chart</option>
+        </Select>
+      ),
+    },
   ];
 
   const timelineSettings: TimelineSettingsModel = {
