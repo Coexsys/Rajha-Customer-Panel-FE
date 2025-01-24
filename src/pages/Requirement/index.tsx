@@ -52,7 +52,7 @@ const Requirement = () => {
         setSeverity(SEVERITIES[0]);
         setLocked(false);
         if (editorRef.current) {
-          editorRef.current.refresh();
+          editorRef.current?.refresh();
         }
         return;
       }
@@ -67,14 +67,14 @@ const Requirement = () => {
         setTitle(result["req_title"]);
         setSeverity(result["severity"]);
         if (editorRef.current) {
-          editorRef.current.documentEditor.open(result["content"]);
+          editorRef.current?.documentEditor.open(result["content"]);
         }
       } else {
         message.error("Invalid Requirement");
         navigate("/requirements/create");
       }
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     }
   };
 
@@ -85,12 +85,12 @@ const Requirement = () => {
         return;
       }
 
-      editorRef.current.documentEditor.save(title, "Docx");
+      editorRef.current?.documentEditor.save(title, "Docx");
     }
   };
 
   const onToggleLock = () => {
-    if (editorRef.current) {
+    if (editorRef.current && editorRef.current.documentEditor) {
       editorRef.current.documentEditor.isReadOnly = !locked;
       setLocked((prev) => !prev);
     }
@@ -102,7 +102,7 @@ const Requirement = () => {
       await request.post("requirements/delete", { reqId });
       navigate("/requirements/create");
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSaveLoading(false);
     }
@@ -116,7 +116,7 @@ const Requirement = () => {
 
     if (!editorRef.current) return;
 
-    const blob = await editorRef.current.documentEditor.saveAsBlob("Sfdt");
+    const blob = await editorRef.current?.documentEditor?.saveAsBlob("Sfdt");
     const content = await blobToText(blob);
 
     try {
@@ -140,7 +140,7 @@ const Requirement = () => {
         });
       }
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSaveLoading(false);
     }
@@ -181,15 +181,13 @@ const Requirement = () => {
   ];
 
   useEffect(() => {
-    if (editorRef.current) {
+    if (editorRef.current && editorRef.current.documentEditor) {
       // editorRef.current.documentEditor.documentName = "title here";
       editorRef.current.documentEditor.pageOutline = "#E0E0E0";
       editorRef.current.documentEditor.acceptTab = true;
       editorRef.current.documentEditor.resize();
       editorRef.current.documentChange = () => {
-        if (editorRef.current) {
-          editorRef.current!.documentEditor.focusIn();
-        }
+        editorRef.current?.documentEditor.focusIn();
       };
     }
 

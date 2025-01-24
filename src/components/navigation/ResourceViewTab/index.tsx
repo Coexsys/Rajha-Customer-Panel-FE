@@ -13,7 +13,7 @@ import {
   PdfExport,
 } from "@syncfusion/ej2-react-gantt";
 import type { TimelineSettingsModel } from "@syncfusion/ej2-react-gantt";
-import { Select } from "../../common";
+import { Select, Overlay } from "../../common";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
 import request from "../../../lib/request";
@@ -22,7 +22,6 @@ import dayjs from "dayjs";
 const ResourceViewTab = () => {
   const ganttRef = useRef<GanttComponent>(null);
   const { currentProject, owners } = useContext(GlobalContext);
-  const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [visibleAllocation, setVisibleAllocation] = useState<boolean>(true);
 
@@ -45,6 +44,10 @@ const ResourceViewTab = () => {
         task.HoursLeft = hoursLeft.toFixed(2);
       }
       task.HoursCharged = 0;
+
+      // Set StartDate and EndDate
+      task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
+      task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
 
       // Set Resources
       task.resources = task.Resources.split(",")
@@ -81,10 +84,9 @@ const ResourceViewTab = () => {
       const result: any = await request.post("tasks/get", {
         id: currentProject["project_id"],
       });
-      const nested = processData(result);
-      setTasks(nested);
+      ganttRef.current?.updateDataSource(processData(result["tasks"]), {});
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -99,14 +101,12 @@ const ResourceViewTab = () => {
   ]);
 
   const onViewModeChange = (e: any) => {
-    if (ganttRef.current) {
-      if (e.target.value == "Grid") {
-        ganttRef.current.setSplitterPosition("100%", "position");
-      } else if (e.target.value == "Chart") {
-        ganttRef.current.setSplitterPosition("0%", "position");
-      } else {
-        ganttRef.current.setSplitterPosition("50%", "position");
-      }
+    if (e.target.value == "Grid") {
+      ganttRef.current?.setSplitterPosition("100%", "position");
+    } else if (e.target.value == "Chart") {
+      ganttRef.current?.setSplitterPosition("0%", "position");
+    } else {
+      ganttRef.current?.setSplitterPosition("50%", "position");
     }
   };
 
@@ -212,127 +212,102 @@ const ResourceViewTab = () => {
     if (args.item.id === "showhidebar") {
       setVisibleAllocation((prev) => !prev);
     } else if (args.item.id?.endsWith("_excelexport")) {
-      ganttRef.current!.excelExport();
+      ganttRef.current?.excelExport();
     } else if (args.item.id?.endsWith("_csvexport")) {
-      ganttRef.current!.csvExport();
+      ganttRef.current?.csvExport();
     } else if (args.item.id?.endsWith("_pdfexport")) {
-      ganttRef.current!.pdfExport({
+      ganttRef.current?.pdfExport({
         fitToWidthSettings: { isFitToWidth: true },
       });
     }
   };
 
-  if (loading) {
-    return (
-      <div className="d-grid-center bg-white p-4 border h-full">Loading...</div>
-    );
-  }
-
-  if (
-    !dayjs(currentProject["schedule_start_date"], "YYYY-MM-DD").isValid() ||
-    !dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD").isValid()
-  ) {
-    return (
-      <div className="bg-white p-4 border h-full">
-        Please select&nbsp;
-        <span className="text-info heading">Schedule Start Date</span> and&nbsp;
-        <span className="text-info heading">Schedule End Date</span>
-      </div>
-    );
-  }
-
   return (
-    <GanttComponent
-      ref={ganttRef}
-      includeWeekend={true}
-      highlightWeekends={true}
-      dataSource={tasks}
-      dateFormat="y-MM-dd"
-      treeColumnIndex={1}
-      viewType="ResourceView"
-      allowSelection={true}
-      allowResizing={true}
-      showColumnMenu={false}
-      allowUnscheduledTasks={true}
-      projectStartDate={dayjs(
-        currentProject["schedule_start_date"],
-        "YYYY-MM-DD"
-      )
-        .subtract(1, "day")
-        .format("YYYY-MM-DD")}
-      projectEndDate={dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD")
-        .add(1, "day")
-        .format("YYYY-MM-DD")}
-      taskFields={taskFields}
-      timelineSettings={timelineSettings}
-      splitterSettings={{ position: "50%" }}
-      height="100%"
-      gridLines="Both"
-      toolbar={toolbar}
-      labelSettings={{ taskLabel: "Progress" }}
-      loadingIndicator={{ indicatorType: "Shimmer" }}
-      toolbarClick={onClickToolbar}
-      showOverAllocation={visibleAllocation}
-      resourceFields={resourceFields}
-      resources={owners}
-      workUnit="Hour"
-      allowExcelExport={true}
-      allowPdfExport={true}
-    >
-      <ColumnsDirective>
-        <ColumnDirective
-          field="TaskID"
-          width="50"
-          visible={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="TaskName"
-          headerText="Task Name"
-          width="300"
-          clipMode="EllipsisWithTooltip"
-        ></ColumnDirective>
-        <ColumnDirective field="StartDate" visible={false}></ColumnDirective>
-        <ColumnDirective field="EndDate" visible={false}></ColumnDirective>
-        <ColumnDirective field="Progress" visible={false}></ColumnDirective>
-        <ColumnDirective
-          field="resources"
-          headerText="Resources"
-          width={300}
-          template={resourcesTemplate}
-          clipMode="EllipsisWithTooltip"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="HoursCharged"
-          headerText="HoursCharged"
-          template={hoursChargedTemplate}
-          textAlign="Right"
-        ></ColumnDirective>
-        <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
-        <ColumnDirective
-          field="HoursLeft"
-          headerText="HoursLeft"
-          template={hoursLeftTemplate}
-          textAlign="Right"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="Milestone"
-          headerText="Milestone"
-          editType="dropdownedit"
-          width="120"
-          template={milestoneTemplate}
-        ></ColumnDirective>
-      </ColumnsDirective>
-      <Inject
-        services={[
-          Selection,
-          DayMarkers,
-          Toolbar,
-          Resize,
-          ExcelExport,
-          PdfExport,
-        ]}
-      />
-    </GanttComponent>
+    <div className="relative h-full">
+      <GanttComponent
+        ref={ganttRef}
+        includeWeekend={true}
+        highlightWeekends={true}
+        dataSource={[]}
+        dateFormat="y-MM-dd"
+        treeColumnIndex={1}
+        viewType="ResourceView"
+        allowSelection={true}
+        allowResizing={true}
+        showColumnMenu={false}
+        allowUnscheduledTasks={true}
+        taskFields={taskFields}
+        timelineSettings={timelineSettings}
+        timezone="UTC"
+        splitterSettings={{ position: "50%" }}
+        height="100%"
+        gridLines="Both"
+        toolbar={toolbar}
+        labelSettings={{ rightLabel: "resources", taskLabel: "Progress" }}
+        loadingIndicator={{ indicatorType: "Shimmer" }}
+        toolbarClick={onClickToolbar}
+        showOverAllocation={visibleAllocation}
+        resourceFields={resourceFields}
+        resources={owners}
+        workUnit="Hour"
+        allowExcelExport={true}
+        allowPdfExport={true}
+      >
+        <ColumnsDirective>
+          <ColumnDirective field="TaskID" width="70"></ColumnDirective>
+          <ColumnDirective
+            field="TaskName"
+            headerText="Task Name"
+            width="300"
+            clipMode="EllipsisWithTooltip"
+          ></ColumnDirective>
+          <ColumnDirective field="StartDate" visible={false}></ColumnDirective>
+          <ColumnDirective field="EndDate" visible={false}></ColumnDirective>
+          <ColumnDirective field="Progress" visible={false}></ColumnDirective>
+          <ColumnDirective
+            field="resources"
+            headerText="Resources"
+            width={300}
+            template={resourcesTemplate}
+            clipMode="EllipsisWithTooltip"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="HoursCharged"
+            headerText="HoursCharged"
+            template={hoursChargedTemplate}
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
+          <ColumnDirective
+            field="HoursLeft"
+            headerText="HoursLeft"
+            template={hoursLeftTemplate}
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="Milestone"
+            headerText="Milestone"
+            editType="dropdownedit"
+            width="120"
+            template={milestoneTemplate}
+          ></ColumnDirective>
+        </ColumnsDirective>
+        <Inject
+          services={[
+            Selection,
+            DayMarkers,
+            Toolbar,
+            Resize,
+            ExcelExport,
+            PdfExport,
+          ]}
+        />
+      </GanttComponent>
+
+      <Overlay visible={loading} border={true}>
+        Loading...
+      </Overlay>
+    </div>
   );
 };
 

@@ -19,7 +19,7 @@ import type {
   TimelineSettingsModel,
   EditSettingsModel,
 } from "@syncfusion/ej2-react-gantt";
-import { Select } from "../../common";
+import { Select, Overlay } from "../../common";
 import { DropDownList } from "@syncfusion/ej2-dropdowns";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
@@ -30,7 +30,6 @@ import dayjs from "dayjs";
 const ResourceAllocationTab = () => {
   const ganttRef = useRef<GanttComponent>(null);
   const { currentProject, owners } = useContext(GlobalContext);
-  const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [visibleAllocation, setVisibleAllocation] = useState<boolean>(true);
 
@@ -78,6 +77,10 @@ const ResourceAllocationTab = () => {
       }
       task.HoursCharged = 0;
 
+      // Set StartDate and EndDate
+      task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
+      task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
+
       // Set Resources
       task.resources = task.Resources.split(",")
         .filter((r: string) => r !== "")
@@ -102,6 +105,27 @@ const ResourceAllocationTab = () => {
     return out;
   };
 
+  const serializeTasks = (tasks: any[]) => {
+    const out: any[] = [];
+
+    const serialize = (tasks: any[]) => {
+      tasks.forEach((task: any) => {
+        out.push({
+          TaskID: task.TaskID,
+          Resources: task.resources.map((r: any) => r.id).join(","),
+          Milestone: task.Milestone,
+        });
+
+        if (task.subtasks && task.subtasks.length > 0) {
+          serialize(task.subtasks);
+        }
+      });
+    };
+
+    serialize(tasks);
+    return out;
+  };
+
   const fetchTasks = async () => {
     if (!currentProject["project_id"]) {
       setLoading(false);
@@ -110,14 +134,39 @@ const ResourceAllocationTab = () => {
 
     try {
       setLoading(true);
-      const _tasks: any = await request.post("tasks/get", {
+      const result: any = await request.post("tasks/get", {
         id: currentProject["project_id"],
       });
-      setTasks(processData(_tasks));
+      ganttRef.current?.updateDataSource(processData(result["tasks"]), {});
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const saveTasks = async () => {
+    if (!ganttRef.current || !ganttRef.current.dataSource) return;
+
+    try {
+      const updates = serializeTasks(ganttRef.current.dataSource as any[]);
+
+      const result: any = await request.post("tasks/update_resource", {
+        id: currentProject["project_id"],
+        data: updates,
+      });
+
+      ganttRef.current?.updateDataSource(processData(result["tasks"]), {});
+      ganttRef.current?.toolbarModule.enableItems(
+        ["save_changes", "reset_changes"],
+        false
+      );
+    } catch (error: any) {
+      message.error(error.message || "Something went wrong");
+      ganttRef.current?.toolbarModule.enableItems(
+        ["save_changes", "reset_changes"],
+        true
+      );
     }
   };
 
@@ -130,14 +179,12 @@ const ResourceAllocationTab = () => {
   ]);
 
   const onViewModeChange = (e: any) => {
-    if (ganttRef.current) {
-      if (e.target.value == "Grid") {
-        ganttRef.current.setSplitterPosition("100%", "position");
-      } else if (e.target.value == "Chart") {
-        ganttRef.current.setSplitterPosition("0%", "position");
-      } else {
-        ganttRef.current.setSplitterPosition("50%", "position");
-      }
+    if (e.target.value == "Grid") {
+      ganttRef.current?.setSplitterPosition("100%", "position");
+    } else if (e.target.value == "Chart") {
+      ganttRef.current?.setSplitterPosition("0%", "position");
+    } else {
+      ganttRef.current?.setSplitterPosition("50%", "position");
     }
   };
 
@@ -162,6 +209,25 @@ const ResourceAllocationTab = () => {
     allowEditing: currentProject["project_status"] === "Open",
   };
   const toolbar = [
+    {
+      id: "save_changes",
+      text: "Save",
+      prefixIcon: "e-save",
+      disabled: true,
+      click: async () => {
+        await saveTasks();
+      },
+    },
+    {
+      id: "reset_changes",
+      text: "Reset",
+      disabled: true,
+      click: async () => {
+        if (confirm("Reset can not be undone, continue?")) {
+          await fetchTasks();
+        }
+      },
+    },
     "ExpandAll",
     "CollapseAll",
     {
@@ -243,11 +309,11 @@ const ResourceAllocationTab = () => {
     if (args.item.id === "showhidebar") {
       setVisibleAllocation((prev) => !prev);
     } else if (args.item.id?.endsWith("_excelexport")) {
-      ganttRef.current!.excelExport();
+      ganttRef.current?.excelExport();
     } else if (args.item.id?.endsWith("_csvexport")) {
-      ganttRef.current!.csvExport();
+      ganttRef.current?.csvExport();
     } else if (args.item.id?.endsWith("_pdfexport")) {
-      ganttRef.current!.pdfExport({
+      ganttRef.current?.pdfExport({
         fitToWidthSettings: { isFitToWidth: true },
       });
     }
@@ -260,170 +326,131 @@ const ResourceAllocationTab = () => {
   };
 
   const onAction = async (args: any) => {
-    try {
-      switch (args.requestType) {
-        case "save": {
-          const resourceIds = args.data.taskData.resources.map(
-            (resource: any) => resource.id
-          );
-          const result: any = await request.post("tasks/update_resource", {
-            id: currentProject["project_id"],
-            data: {
-              TaskID: args.data.TaskID,
-              Resources: resourceIds.join(","),
-              Milestone: args.data.Milestone,
-            },
-          });
-          setTasks(processData(result));
-          break;
-        }
+    switch (args.requestType) {
+      case "save": {
+        ganttRef.current?.toolbarModule.enableItems(
+          ["save_changes", "reset_changes"],
+          true
+        );
+        break;
       }
-    } catch (error: any) {
-      message.error(error.message);
-      await fetchTasks();
     }
   };
 
-  if (loading) {
-    return (
-      <div className="d-grid-center bg-white p-4 border h-full">Loading...</div>
-    );
-  }
-
-  if (
-    !dayjs(currentProject["schedule_start_date"], "YYYY-MM-DD").isValid() ||
-    !dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD").isValid()
-  ) {
-    return (
-      <div className="bg-white p-4 border h-full">
-        Please select&nbsp;
-        <span className="text-info heading">Schedule Start Date</span> and&nbsp;
-        <span className="text-info heading">Schedule End Date</span>
-      </div>
-    );
-  }
-
   return (
-    <GanttComponent
-      ref={ganttRef}
-      includeWeekend={true}
-      highlightWeekends={true}
-      dataSource={tasks}
-      dateFormat="y-MM-dd"
-      treeColumnIndex={1}
-      allowSelection={true}
-      showColumnMenu={false}
-      allowUnscheduledTasks={true}
-      projectStartDate={dayjs(
-        currentProject["schedule_start_date"],
-        "YYYY-MM-DD"
-      )
-        .subtract(1, "day")
-        .format("YYYY-MM-DD")}
-      projectEndDate={dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD")
-        .add(12, "day")
-        .format("YYYY-MM-DD")}
-      taskFields={taskFields}
-      timelineSettings={timelineSettings}
-      splitterSettings={{ position: "50%" }}
-      height="100%"
-      editSettings={editSettings}
-      gridLines="Both"
-      toolbar={toolbar}
-      labelSettings={{ rightLabel: "resources", taskLabel: "Progress" }}
-      loadingIndicator={{ indicatorType: "Shimmer" }}
-      toolbarClick={onClickToolbar}
-      showOverAllocation={visibleAllocation}
-      resourceFields={resourceFields}
-      resources={owners}
-      allowResizing={true}
-      workUnit="Hour"
-      allowExcelExport={true}
-      allowPdfExport={true}
-      actionBegin={onBeforeAction}
-      actionComplete={onAction}
-    >
-      <ColumnsDirective>
-        <ColumnDirective
-          field="TaskID"
-          width="50"
-          visible={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="TaskName"
-          headerText="Task Name"
-          width="300"
-          clipMode="EllipsisWithTooltip"
-          allowEditing={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="StartDate"
-          visible={false}
-          allowEditing={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="EndDate"
-          visible={false}
-          allowEditing={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="Progress"
-          visible={false}
-          allowEditing={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="resources"
-          headerText="Resources"
-          width={300}
-          template={resourcesTemplate}
-          clipMode="EllipsisWithTooltip"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="HoursCharged"
-          headerText="HoursCharged"
-          allowEditing={false}
-          template={hoursChargedTemplate}
-          textAlign="Right"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="Duration"
-          textAlign="Right"
-          allowEditing={false}
-        ></ColumnDirective>
-        <ColumnDirective
-          field="HoursLeft"
-          headerText="HoursLeft"
-          allowEditing={false}
-          template={hoursLeftTemplate}
-          textAlign="Right"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="Milestone"
-          headerText="Milestone"
-          editType="dropdownedit"
-          width="120"
-          template={milestoneTemplate}
-          edit={dropdownlist}
-        ></ColumnDirective>
-      </ColumnsDirective>
-      <EditDialogFieldsDirective>
-        <EditDialogFieldDirective
-          type="General"
-          headerText="General"
-        ></EditDialogFieldDirective>
-      </EditDialogFieldsDirective>
-      <Inject
-        services={[
-          Edit,
-          Selection,
-          Toolbar,
-          Resize,
-          DayMarkers,
-          ExcelExport,
-          PdfExport,
-        ]}
-      />
-    </GanttComponent>
+    <div className="relative h-full">
+      <GanttComponent
+        ref={ganttRef}
+        includeWeekend={true}
+        highlightWeekends={true}
+        dataSource={[]}
+        dateFormat="y-MM-dd"
+        treeColumnIndex={1}
+        allowSelection={true}
+        showColumnMenu={false}
+        allowUnscheduledTasks={true}
+        taskFields={taskFields}
+        timelineSettings={timelineSettings}
+        timezone="UTC"
+        splitterSettings={{ position: "50%" }}
+        height="100%"
+        editSettings={editSettings}
+        gridLines="Both"
+        toolbar={toolbar}
+        labelSettings={{ rightLabel: "resources", taskLabel: "Progress" }}
+        toolbarClick={onClickToolbar}
+        showOverAllocation={visibleAllocation}
+        resourceFields={resourceFields}
+        resources={owners}
+        allowResizing={true}
+        workUnit="Hour"
+        allowExcelExport={true}
+        allowPdfExport={true}
+        actionBegin={onBeforeAction}
+        actionComplete={onAction}
+      >
+        <ColumnsDirective>
+          <ColumnDirective field="TaskID" width="70"></ColumnDirective>
+          <ColumnDirective
+            field="TaskName"
+            headerText="Task Name"
+            width="300"
+            clipMode="EllipsisWithTooltip"
+            allowEditing={false}
+          ></ColumnDirective>
+          <ColumnDirective
+            field="StartDate"
+            visible={false}
+            allowEditing={false}
+          ></ColumnDirective>
+          <ColumnDirective
+            field="EndDate"
+            visible={false}
+            allowEditing={false}
+          ></ColumnDirective>
+          <ColumnDirective
+            field="Progress"
+            visible={false}
+            allowEditing={false}
+          ></ColumnDirective>
+          <ColumnDirective
+            field="resources"
+            headerText="Resources"
+            width={300}
+            template={resourcesTemplate}
+            clipMode="EllipsisWithTooltip"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="HoursCharged"
+            headerText="HoursCharged"
+            allowEditing={false}
+            template={hoursChargedTemplate}
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="Duration"
+            textAlign="Right"
+            allowEditing={false}
+          ></ColumnDirective>
+          <ColumnDirective
+            field="HoursLeft"
+            headerText="HoursLeft"
+            allowEditing={false}
+            template={hoursLeftTemplate}
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="Milestone"
+            headerText="Milestone"
+            editType="dropdownedit"
+            width="120"
+            template={milestoneTemplate}
+            edit={dropdownlist}
+          ></ColumnDirective>
+        </ColumnsDirective>
+        <EditDialogFieldsDirective>
+          <EditDialogFieldDirective
+            type="General"
+            headerText="General"
+          ></EditDialogFieldDirective>
+        </EditDialogFieldsDirective>
+        <Inject
+          services={[
+            Edit,
+            Selection,
+            Toolbar,
+            Resize,
+            DayMarkers,
+            ExcelExport,
+            PdfExport,
+          ]}
+        />
+      </GanttComponent>
+
+      <Overlay visible={loading} border={true}>
+        Loading...
+      </Overlay>
+    </div>
   );
 };
 

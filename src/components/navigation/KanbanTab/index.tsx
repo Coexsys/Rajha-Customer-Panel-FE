@@ -5,6 +5,7 @@ import {
   ColumnsDirective,
   ColumnDirective,
 } from "@syncfusion/ej2-react-kanban";
+import { Overlay } from "../../common";
 import request from "../../../lib/request";
 import { GlobalContext } from "../../../lib/context";
 import { MILESTONES } from "../../../lib/constants";
@@ -55,12 +56,12 @@ const KanbanTab = () => {
 
     try {
       setLoading(true);
-      const _tasks: any = await request.post("tasks/get", {
+      const result: any = await request.post("tasks/get", {
         id: currentProject["project_id"],
       });
-      setTasks(processData(_tasks));
+      setTasks(processData(result["tasks"]));
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -119,20 +120,8 @@ const KanbanTab = () => {
     args.cancel = true;
   };
 
-  if (loading) {
-    return (
-      <div className="d-grid-center bg-white p-4 border h-full">Loading...</div>
-    );
-  }
-
-  if (!tasks.length) {
-    return (
-      <div className="d-grid-center bg-white p-4 border h-full">No Task</div>
-    );
-  }
-
   return (
-    <div className="bg-white p-2 border h-full overflow-auto">
+    <div className="relative bg-white p-2 border h-full overflow-auto">
       <KanbanComponent
         keyField="Milestone"
         allowDragAndDrop={false}
@@ -158,6 +147,10 @@ const KanbanTab = () => {
           ))}
         </ColumnsDirective>
       </KanbanComponent>
+
+      <Overlay visible={loading}>Loading...</Overlay>
+
+      <Overlay visible={!tasks.length}>No Task</Overlay>
     </div>
   );
 };

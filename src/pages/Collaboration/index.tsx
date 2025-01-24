@@ -118,7 +118,7 @@ const Collaboration = () => {
       // Move Scroll To Bottom
       setTimeout(() => {
         if (bottomRef && bottomRef.current) {
-          bottomRef.current.scrollIntoView({ behavior: "smooth" });
+          bottomRef.current?.scrollIntoView({ behavior: "smooth" });
         }
       }, 300);
     });
@@ -150,12 +150,12 @@ const Collaboration = () => {
           // Move Scroll To Bottom
           setTimeout(() => {
             if (bottomRef && bottomRef.current) {
-              bottomRef.current.scrollIntoView({ behavior: "smooth" });
+              bottomRef.current?.scrollIntoView({ behavior: "smooth" });
             }
           }, 300);
         }
       } catch (error: any) {
-        message.error(error.message);
+        message.error(error.message || "Something went wrong");
       } finally {
         setLoading(false);
       }
@@ -167,13 +167,9 @@ const Collaboration = () => {
   ]);
 
   const onChangeProject = (value: number) => {
-    const proj = projects.filter((r) => r["project_id"] === value);
-
-    if (proj.length === 0) {
-      setCurrentProject(projects[0]);
-    } else {
-      setCurrentProject(proj[0]);
-    }
+    setCurrentProject(
+      projects.find((r) => r["project_id"] == value) || projects[0]
+    );
   };
 
   const onSend = async () => {
@@ -195,7 +191,7 @@ const Collaboration = () => {
         projectId: currentProject["project_id"],
       });
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSendLoading(false);
     }

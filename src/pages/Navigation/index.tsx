@@ -46,25 +46,16 @@ const Navigation = () => {
   const [closeLoading, setCloseLoading] = useState<boolean>(false);
 
   const onChangeProject = (value: number) => {
-    const proj = projects.filter((r) => r["project_id"] === value);
+    const curProject =
+      projects.find((r) => r["project_id"] == value) || projects[0];
+    setCurrentProject(curProject);
 
-    if (proj.length === 0) {
-      setCurrentProject(projects[0]);
-      setSetting({
-        id: projects[0]["project_id"],
-        fromDate: projects[0]["schedule_start_date"],
-        toDate: projects[0]["schedule_end_date"],
-        owner: projects[0]["project_owner"],
-      });
-    } else {
-      setCurrentProject(proj[0]);
-      setSetting({
-        id: proj[0]["project_id"],
-        fromDate: proj[0]["schedule_start_date"],
-        toDate: proj[0]["schedule_end_date"],
-        owner: proj[0]["project_owner"],
-      });
-    }
+    setSetting({
+      id: curProject["project_id"],
+      fromDate: curProject["schedule_start_date"],
+      toDate: curProject["schedule_end_date"],
+      owner: curProject["project_owner"],
+    });
   };
 
   const onChangeStartDate = (_: any, dateString: string | string[]) => {
@@ -104,23 +95,27 @@ const Navigation = () => {
 
     try {
       setCreateLoading(true);
-      const _projects: any = await request.post("projects/create", {
+      const result: any = await request.post("projects/create", {
         name,
         owner,
       });
-      setProjects(_projects.sort(sortProjectsFunc));
-      const createdProject = _projects[_projects.length - 1];
-      setCurrentProject(createdProject);
+      setProjects(result["projects"].sort(sortProjectsFunc));
+      const createdProject = result["projects"].find(
+        (r: any) => r["project_id"] == result["id"]
+      );
+      const curProj =
+        createdProject || result["projects"].sort(sortProjectsFunc)[0];
+      setCurrentProject(curProj);
       setSetting({
-        id: createdProject["project_id"],
-        fromDate: createdProject["schedule_start_date"],
-        toDate: createdProject["schedule_end_date"],
-        owner: createdProject["project_owner"],
+        id: curProj["project_id"],
+        fromDate: curProj["schedule_start_date"],
+        toDate: curProj["schedule_end_date"],
+        owner: curProj["project_owner"],
       });
       setChanged(false);
       setIsOpen(false);
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setCreateLoading(false);
     }
@@ -132,8 +127,8 @@ const Navigation = () => {
 
     try {
       setSaveLoading(true);
-      const _projects: any = await request.post("projects/update", setting);
-      setProjects(_projects.sort(sortProjectsFunc));
+      const result: any = await request.post("projects/update", setting);
+      setProjects(result["projects"].sort(sortProjectsFunc));
       setChanged(false);
       setCurrentProject((prev: any) => ({
         ...prev,
@@ -143,7 +138,7 @@ const Navigation = () => {
       }));
       message.success("Success");
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSaveLoading(false);
     }
@@ -153,17 +148,17 @@ const Navigation = () => {
     if (confirm("Closing the Project can not be undone, continue?")) {
       try {
         setCloseLoading(true);
-        const _projects: any = await request.post("projects/close", {
+        const result: any = await request.post("projects/close", {
           id: currentProject["project_id"],
         });
-        setProjects(_projects.sort(sortProjectsFunc));
+        setProjects(result["projects"].sort(sortProjectsFunc));
         setCurrentProject((prev: any) => ({
           ...prev,
           project_status: "Closed",
         }));
         message.success("Success");
       } catch (error: any) {
-        message.error(error.message);
+        message.error(error.message || "Something went wrong");
       } finally {
         setCloseLoading(false);
       }

@@ -28,15 +28,10 @@ const Dashboard = () => {
     if (curProjId < 0) {
       setComments([]);
     } else {
-      const filtered = data["projects"].filter(
+      const curProject = data["projects"].find(
         (r: any) => r["project_id"] == curProjId
       );
-
-      if (filtered.length > 0) {
-        setComments(filtered[0]["comments"]);
-      } else {
-        setComments([]);
-      }
+      setComments(curProject ? curProject["comments"] : []);
     }
   }, [curProjId]);
 
@@ -57,8 +52,8 @@ const Dashboard = () => {
         } else {
           setCurProjId(response["projects"][0]["project_id"]);
         }
-      } catch (err: any) {
-        message.error(err.message);
+      } catch (error: any) {
+        message.error(error.message || "Something went wrong");
       }
     })();
   }, []);

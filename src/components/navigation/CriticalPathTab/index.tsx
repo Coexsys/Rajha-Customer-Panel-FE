@@ -12,16 +12,14 @@ import {
   ExcelExport,
   PdfExport,
 } from "@syncfusion/ej2-react-gantt";
-import { Select } from "../../common";
+import { Select, Overlay } from "../../common";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
 import request from "../../../lib/request";
-import dayjs from "dayjs";
 
 const CriticalPathTab = () => {
   const ganttRef = useRef<GanttComponent>(null);
   const { currentProject } = useContext(GlobalContext);
-  const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
   const processData = (tasks: any[]) => {
@@ -31,6 +29,11 @@ const CriticalPathTab = () => {
 
     tasks.forEach((task: any) => {
       task.subtasks = [];
+
+      // Set StartDate and EndDate
+      task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
+      task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
+
       taskMap[task.TaskID] = task;
     });
 
@@ -58,12 +61,12 @@ const CriticalPathTab = () => {
 
     try {
       setLoading(true);
-      const _tasks: any = await request.post("tasks/get", {
+      const result: any = await request.post("tasks/get", {
         id: currentProject["project_id"],
       });
-      setTasks(processData(_tasks));
+      ganttRef.current?.updateDataSource(processData(result["tasks"]), {});
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -78,14 +81,12 @@ const CriticalPathTab = () => {
   ]);
 
   const onViewModeChange = (e: any) => {
-    if (ganttRef.current) {
-      if (e.target.value == "Grid") {
-        ganttRef.current.setSplitterPosition("100%", "position");
-      } else if (e.target.value == "Chart") {
-        ganttRef.current.setSplitterPosition("0%", "position");
-      } else {
-        ganttRef.current.setSplitterPosition("50%", "position");
-      }
+    if (e.target.value == "Grid") {
+      ganttRef.current?.setSplitterPosition("100%", "position");
+    } else if (e.target.value == "Chart") {
+      ganttRef.current?.setSplitterPosition("0%", "position");
+    } else {
+      ganttRef.current?.setSplitterPosition("50%", "position");
     }
   };
 
@@ -132,102 +133,78 @@ const CriticalPathTab = () => {
 
   const onClickToolbar = (args: ClickEventArgs) => {
     if (args.item.id?.endsWith("_excelexport")) {
-      if (ganttRef.current) {
-        ganttRef.current.excelExport();
-      }
+      ganttRef.current?.excelExport();
     } else if (args.item.id?.endsWith("_csvexport")) {
-      if (ganttRef.current) {
-        ganttRef.current!.csvExport();
-      }
+      ganttRef.current?.csvExport();
     } else if (args.item.id?.endsWith("_pdfexport")) {
-      if (ganttRef.current) {
-        ganttRef.current!.pdfExport({
-          fitToWidthSettings: { isFitToWidth: true },
-        });
-      }
+      ganttRef.current?.pdfExport({
+        fitToWidthSettings: { isFitToWidth: true },
+      });
     }
   };
 
-  if (loading) {
-    return (
-      <div className="d-grid-center bg-white p-4 border h-full">Loading...</div>
-    );
-  }
-
-  if (
-    !dayjs(currentProject["schedule_start_date"], "YYYY-MM-DD").isValid() ||
-    !dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD").isValid()
-  ) {
-    return (
-      <div className="bg-white p-4 border h-full">
-        Please select&nbsp;
-        <span className="text-info heading">Schedule Start Date</span> and&nbsp;
-        <span className="text-info heading">Schedule End Date</span>
-      </div>
-    );
-  }
-
   return (
-    <GanttComponent
-      ref={ganttRef}
-      includeWeekend={true}
-      highlightWeekends={true}
-      dataSource={tasks}
-      dateFormat="y-MM-dd"
-      treeColumnIndex={1}
-      allowSelection={true}
-      showColumnMenu={false}
-      allowUnscheduledTasks={true}
-      taskFields={taskFields}
-      labelSettings={{ leftLabel: "TaskName" }}
-      height="100%"
-      gridLines="Both"
-      projectStartDate={dayjs(
-        currentProject["schedule_start_date"],
-        "YYYY-MM-DD"
-      )
-        .subtract(7, "day")
-        .format("YYYY-MM-DD")}
-      projectEndDate={dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD")
-        .add(1, "day")
-        .format("YYYY-MM-DD")}
-      splitterSettings={{ position: "50%" }}
-      enableCriticalPath={true}
-      loadingIndicator={{ indicatorType: "Shimmer" }}
-      toolbarClick={onClickToolbar}
-      toolbar={toolbar}
-      allowExcelExport={true}
-      allowPdfExport={true}
-    >
-      <ColumnsDirective>
-        <ColumnDirective field="TaskID" width="70"></ColumnDirective>
-        <ColumnDirective
-          field="TaskName"
-          headerText="Job Name"
-          width="250"
-          clipMode="EllipsisWithTooltip"
-        ></ColumnDirective>
-        <ColumnDirective field="StartDate" textAlign="Right"></ColumnDirective>
-        <ColumnDirective field="EndDate" textAlign="Right"></ColumnDirective>
-        <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
-        <ColumnDirective
-          field="Progress"
-          textAlign="Right"
-          template={progressTemplate}
-        ></ColumnDirective>
-        <ColumnDirective field="Predecessor"></ColumnDirective>
-      </ColumnsDirective>
-      <Inject
-        services={[
-          Selection,
-          Toolbar,
-          CriticalPath,
-          DayMarkers,
-          ExcelExport,
-          PdfExport,
-        ]}
-      />
-    </GanttComponent>
+    <div className="relative h-full">
+      <GanttComponent
+        ref={ganttRef}
+        includeWeekend={true}
+        highlightWeekends={true}
+        dataSource={[]}
+        dateFormat="y-MM-dd"
+        treeColumnIndex={1}
+        allowSelection={true}
+        showColumnMenu={false}
+        allowUnscheduledTasks={true}
+        taskFields={taskFields}
+        timezone="UTC"
+        labelSettings={{ rightLabel: "TaskName", taskLabel: "Progress" }}
+        height="100%"
+        gridLines="Both"
+        splitterSettings={{ position: "50%" }}
+        enableCriticalPath={true}
+        loadingIndicator={{ indicatorType: "Shimmer" }}
+        toolbarClick={onClickToolbar}
+        toolbar={toolbar}
+        allowExcelExport={true}
+        allowPdfExport={true}
+      >
+        <ColumnsDirective>
+          <ColumnDirective field="TaskID" width="70"></ColumnDirective>
+          <ColumnDirective
+            field="TaskName"
+            headerText="Job Name"
+            width="250"
+            clipMode="EllipsisWithTooltip"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="StartDate"
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective field="EndDate" textAlign="Right"></ColumnDirective>
+          <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
+          <ColumnDirective
+            field="Progress"
+            textAlign="Right"
+            template={progressTemplate}
+          ></ColumnDirective>
+          <ColumnDirective field="Predecessor"></ColumnDirective>
+        </ColumnsDirective>
+        <Inject
+          services={[
+            Selection,
+            Toolbar,
+            CriticalPath,
+            DayMarkers,
+            ExcelExport,
+            PdfExport,
+          ]}
+        />
+      </GanttComponent>
+
+      <Overlay visible={loading} border={true}>
+        Loading...
+      </Overlay>
+    </div>
   );
 };
 

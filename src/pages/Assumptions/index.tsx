@@ -33,13 +33,9 @@ const Assumptions = () => {
   }, [currentProject["project_id"]]);
 
   const onChangeProject = (value: number) => {
-    const proj = projects.filter((r) => r["project_id"] === value);
-
-    if (proj.length === 0) {
-      setCurrentProject(projects[0]);
-    } else {
-      setCurrentProject(proj[0]);
-    }
+    setCurrentProject(
+      projects.find((r) => r["project_id"] == value) || projects[0]
+    );
   };
 
   return (

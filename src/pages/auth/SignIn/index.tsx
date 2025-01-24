@@ -47,9 +47,7 @@ const SignIn = () => {
       setAuth(true);
       setProfile(result.user);
       setProjects(result.projects.sort(sortProjectsFunc));
-      setCurrentProject(
-        result.projects.length > 0 ? result.projects[0] : emptyProject
-      );
+      setCurrentProject(result.projects[0] || emptyProject);
       setOwners(result.owners);
     } catch (error: any) {
       if (error.target && error.target.trim() !== "") {

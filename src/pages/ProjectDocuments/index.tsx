@@ -23,13 +23,9 @@ const ProjectDocuments = () => {
   const editorRef = useRef<DocumentEditorContainerComponent>(null);
 
   const onChangeProject = (value: number) => {
-    const proj = projects.filter((r) => r["project_id"] === value);
-
-    if (proj.length === 0) {
-      setCurrentProject(projects[0]);
-    } else {
-      setCurrentProject(proj[0]);
-    }
+    setCurrentProject(
+      projects.find((r) => r["project_id"] == value) || projects[0]
+    );
   };
 
   const folders = [
@@ -100,8 +96,8 @@ const ProjectDocuments = () => {
       item.properties.text === "Export" &&
       editorRef.current !== null
     ) {
-      editorRef.current.documentEditor.open(fileDetails[0]["content"]);
-      editorRef.current.documentEditor.save(fileDetails[0]["name"], "Docx");
+      editorRef.current?.documentEditor.open(fileDetails[0]["content"]);
+      editorRef.current?.documentEditor.save(fileDetails[0]["name"], "Docx");
     }
   };
 
@@ -149,7 +145,7 @@ const ProjectDocuments = () => {
           })),
         ]);
       } catch (error: any) {
-        message.error(error.message);
+        message.error(error.message || "Something went wrong");
       } finally {
         setLoading(false);
       }

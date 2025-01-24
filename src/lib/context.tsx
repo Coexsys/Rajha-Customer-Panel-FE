@@ -85,9 +85,7 @@ export const GlobalContextProvider = ({ children }: GlobalContextProps) => {
             setToken(token);
             setProfile(result.user);
             setProjects(result.projects.sort(sortProjectsFunc));
-            setCurrentProject(
-              result.projects.length > 0 ? result.projects[0] : emptyProject
-            );
+            setCurrentProject(result.projects[0] || emptyProject);
             setOwners(result.owners);
             request.setToken(token);
           } else {

@@ -137,7 +137,7 @@ const Comment = () => {
       // Move Scroll To Bottom
       setTimeout(() => {
         if (bottomRef && bottomRef.current) {
-          bottomRef.current.scrollIntoView({ behavior: "smooth" });
+          bottomRef.current?.scrollIntoView({ behavior: "smooth" });
         }
       }, 300);
     });
@@ -167,7 +167,7 @@ const Comment = () => {
           setComments(result["data"]);
         }
       } catch (error: any) {
-        message.error(error.message);
+        message.error(error.message || "Something went wrong");
       } finally {
         setLoading(false);
       }
@@ -197,7 +197,7 @@ const Comment = () => {
         projectId: currentProject["project_id"],
       });
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSendLoading(false);
     }
@@ -226,7 +226,7 @@ const Comment = () => {
           // Move Scroll To Bottom
           setTimeout(() => {
             if (bottomRef && bottomRef.current) {
-              bottomRef.current.scrollIntoView({ behavior: "smooth" });
+              bottomRef.current?.scrollIntoView({ behavior: "smooth" });
             }
           }, 300);
         }}

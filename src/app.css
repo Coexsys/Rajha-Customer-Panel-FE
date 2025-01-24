@@ -119,6 +119,10 @@ select:focus {
   z-index: 10;
 }
 
+.z-999 {
+  z-index: 999;
+}
+
 .d-grid {
   display: grid;
 }
@@ -800,6 +804,13 @@ select:focus {
   height: 100vh;
 }
 
+.inset-0 {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
 .top-0 {
   top: 0;
 }
@@ -905,6 +916,44 @@ select:focus {
 
 td.e-rowdragdrop.e-rowdragdropcell + td.e-rowcell {
   border-left: 1px solid #ddd;
+}
+
+.e-spinner-pane.e-spin-show {
+  display: none !important;
+}
+
+button.e-tbar-btn.e-btn#save_changes {
+  background-color: var(--primary-color);
+}
+
+button.e-tbar-btn.e-btn#save_changes > .e-btn-icon.e-icons.e-icon-left {
+  color: #fff !important;
+}
+
+button.e-tbar-btn.e-btn#save_changes > .e-tbar-btn-text {
+  color: #fff !important;
+}
+
+button.e-tbar-btn.e-btn#save_changes:hover {
+  background-color: var(--primary-color1);
+  color: #fff;
+}
+
+button.e-tbar-btn.e-btn#reset_changes {
+  background-color: var(--danger-color);
+}
+
+button.e-tbar-btn.e-btn#reset_changes > .e-btn-icon.e-icons.e-icon-left {
+  color: #fff !important;
+}
+
+button.e-tbar-btn.e-btn#reset_changes > .e-tbar-btn-text {
+  color: #fff !important;
+}
+
+button.e-tbar-btn.e-btn#reset_changes:hover {
+  background-color: var(--danger-color1);
+  color: #fff;
 }
 
 .logo {

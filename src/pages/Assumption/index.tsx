@@ -45,7 +45,7 @@ const Assumption = () => {
         setTitle("");
         setLocked(false);
         if (editorRef.current) {
-          editorRef.current.refresh();
+          editorRef.current?.refresh();
         }
         return;
       }
@@ -59,14 +59,14 @@ const Assumption = () => {
         setAssumptionId(result["assumption_id"]);
         setTitle(result["assumption_title"]);
         if (editorRef.current) {
-          editorRef.current.documentEditor.open(result["content"]);
+          editorRef.current?.documentEditor.open(result["content"]);
         }
       } else {
         message.error("Invalid Assumption");
         navigate("/assumptions/create");
       }
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     }
   };
 
@@ -77,12 +77,12 @@ const Assumption = () => {
         return;
       }
 
-      editorRef.current.documentEditor.save(title, "Docx");
+      editorRef.current?.documentEditor.save(title, "Docx");
     }
   };
 
   const onToggleLock = () => {
-    if (editorRef.current) {
+    if (editorRef.current && editorRef.current.documentEditor) {
       editorRef.current.documentEditor.isReadOnly = !locked;
       setLocked((prev) => !prev);
     }
@@ -94,7 +94,7 @@ const Assumption = () => {
       await request.post("assumptions/delete", { assumptionId });
       navigate("/assumptions");
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSaveLoading(false);
     }
@@ -108,7 +108,7 @@ const Assumption = () => {
 
     if (!editorRef.current) return;
 
-    const blob = await editorRef.current.documentEditor.saveAsBlob("Sfdt");
+    const blob = await editorRef.current?.documentEditor.saveAsBlob("Sfdt");
     const content = await blobToText(blob);
 
     try {
@@ -131,7 +131,7 @@ const Assumption = () => {
         message.success("Saved");
       }
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setSaveLoading(false);
     }
@@ -172,15 +172,13 @@ const Assumption = () => {
   ];
 
   useEffect(() => {
-    if (editorRef.current) {
+    if (editorRef.current && editorRef.current.documentEditor) {
       // editorRef.current.documentEditor.documentName = "title here";
       editorRef.current.documentEditor.pageOutline = "#E0E0E0";
       editorRef.current.documentEditor.acceptTab = true;
       editorRef.current.documentEditor.resize();
       editorRef.current.documentChange = () => {
-        if (editorRef.current) {
-          editorRef.current!.documentEditor.focusIn();
-        }
+        editorRef.current?.documentEditor.focusIn();
       };
     }
 

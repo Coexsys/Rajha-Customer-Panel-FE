@@ -19,17 +19,15 @@ import {
   ExcelExport,
   PdfExport,
 } from "@syncfusion/ej2-react-gantt";
-import { Select } from "../../common";
+import { Select, Overlay } from "../../common";
 import type { TimelineSettingsModel } from "@syncfusion/ej2-react-gantt";
 import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
 import request from "../../../lib/request";
-import dayjs from "dayjs";
 
 const MainTab = () => {
   const ganttRef = useRef<GanttComponent>(null);
   const { currentProject } = useContext(GlobalContext);
-  const [tasks, setTasks] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [visibleAllocation, setVisibleAllocation] = useState<boolean>(true);
 
@@ -73,19 +71,40 @@ const MainTab = () => {
   const serializeTasks = (tasks: any[]) => {
     const out: any[] = [];
 
+    tasks.forEach((task: any) => (task.ParentTaskId = 0));
+
     const serialize = (tasks: any[]) => {
       tasks.forEach((task: any) => {
-        out.push({ TaskID: task.TaskID });
+        out.push(task);
 
         if (task.subtasks && task.subtasks.length > 0) {
+          task.subtasks.forEach((r: any) => {
+            r.ParentTaskId = task.TaskID;
+            r.NewParent = task.New || false;
+          });
           serialize(task.subtasks);
         }
       });
     };
 
     serialize(tasks);
-
-    return out.map((r: any, TaskIndex: number) => ({ ...r, TaskIndex }));
+    return out.map((r: any, index: number) => ({
+      TaskID: r.TaskID,
+      TaskName: r.TaskName,
+      TaskNumber: r.TaskNumber,
+      TaskIndex: index,
+      ActualStartDate: r.ActualStartDate,
+      ActualEndDate: r.ActualEndDate,
+      StartDate: r.StartDate,
+      EndDate: r.EndDate,
+      Milestone: r.Milestone,
+      ParentTaskId: r.ParentTaskId,
+      Predecessor: r.Predecessor,
+      Progress: r.Progress,
+      Resources: r.Resources,
+      New: r.New || false,
+      NewParent: r.NewParent || false,
+    }));
   };
 
   const fetchTasks = async () => {
@@ -96,14 +115,39 @@ const MainTab = () => {
 
     try {
       setLoading(true);
-      const _tasks: any = await request.post("tasks/get", {
+      const result: any = await request.post("tasks/get", {
         id: currentProject["project_id"],
       });
-      setTasks(processData(_tasks));
+      ganttRef.current?.updateDataSource(processData(result["tasks"]), {});
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const saveTasks = async () => {
+    if (!ganttRef.current || !ganttRef.current.dataSource) return;
+
+    try {
+      const updates = serializeTasks(ganttRef.current.dataSource as any[]);
+
+      const result: any = await request.post("tasks/update", {
+        id: currentProject["project_id"],
+        data: updates,
+      });
+
+      ganttRef.current?.updateDataSource(processData(result["tasks"]), {});
+      ganttRef.current?.toolbarModule.enableItems(
+        ["save_changes", "reset_changes"],
+        false
+      );
+    } catch (error: any) {
+      message.error(error.message || "Something went wrong");
+      ganttRef.current?.toolbarModule.enableItems(
+        ["save_changes", "reset_changes"],
+        true
+      );
     }
   };
 
@@ -116,14 +160,12 @@ const MainTab = () => {
   ]);
 
   const onViewModeChange = (e: any) => {
-    if (ganttRef.current) {
-      if (e.target.value == "Grid") {
-        ganttRef.current.setSplitterPosition("100%", "position");
-      } else if (e.target.value == "Chart") {
-        ganttRef.current.setSplitterPosition("0%", "position");
-      } else {
-        ganttRef.current.setSplitterPosition("50%", "position");
-      }
+    if (e.target.value == "Grid") {
+      ganttRef.current?.setSplitterPosition("100%", "position");
+    } else if (e.target.value == "Chart") {
+      ganttRef.current?.setSplitterPosition("0%", "position");
+    } else {
+      ganttRef.current?.setSplitterPosition("50%", "position");
     }
   };
 
@@ -147,6 +189,25 @@ const MainTab = () => {
     showDeleteConfirmDialog: currentProject["project_status"] === "Open",
   };
   const toolbar = [
+    {
+      id: "save_changes",
+      text: "Save",
+      prefixIcon: "e-save",
+      disabled: true,
+      click: async () => {
+        await saveTasks();
+      },
+    },
+    {
+      id: "reset_changes",
+      text: "Reset",
+      disabled: true,
+      click: async () => {
+        if (confirm("Reset can not be undone, continue?")) {
+          await fetchTasks();
+        }
+      },
+    },
     "Add",
     "Edit",
     "Update",
@@ -167,6 +228,8 @@ const MainTab = () => {
     "PdfExport",
     {
       id: "viewmode",
+      text: "View Mode",
+      tooltipText: "View Mode",
       template: () => (
         <Select
           width={100}
@@ -191,8 +254,10 @@ const MainTab = () => {
 
   const contextMenuItems: any = [
     "TaskInformation",
-    "DeleteTask",
     "Add",
+    "Save",
+    "Cancel",
+    "DeleteTask",
     "DeleteDependency",
     "Indent",
     "Outdent",
@@ -206,263 +271,157 @@ const MainTab = () => {
     if (args.item.id === "showhidebar") {
       setVisibleAllocation((prev) => !prev);
     } else if (args.item.id?.endsWith("_excelexport")) {
-      if (ganttRef.current) {
-        ganttRef.current.excelExport();
-      }
+      ganttRef.current?.excelExport();
     } else if (args.item.id?.endsWith("_csvexport")) {
-      if (ganttRef.current) {
-        ganttRef.current!.csvExport();
-      }
+      ganttRef.current?.csvExport();
     } else if (args.item.id?.endsWith("_pdfexport")) {
-      if (ganttRef.current) {
-        ganttRef.current!.pdfExport({
-          fitToWidthSettings: { isFitToWidth: true },
-        });
-      }
+      ganttRef.current?.pdfExport({
+        fitToWidthSettings: { isFitToWidth: true },
+      });
+    }
+  };
+
+  const onBeforeAction = async (args: any) => {
+    switch (args.requestType) {
+      case "beforeAdd":
+        args.newTaskData.New = true;
+        break;
+      case "beforeOpenAddDialog":
+        args.rowData.TaskName = "New Task";
+        break;
     }
   };
 
   const onAction = async (args: any) => {
-    try {
-      switch (args.requestType) {
-        case "add": {
-          const _tasks: any = await request.post("tasks/add", {
-            id: currentProject["project_id"],
-            data: {
-              ...args.newTaskData,
-              ParentTaskId: args.data?.parentItem?.taskId || 0,
-            },
-          });
-          setTasks(processData(_tasks));
-          ganttRef.current?.refresh();
-          break;
-        }
-
-        case "save": {
-          const _tasks: any = await request.post("tasks/update", {
-            id: currentProject["project_id"],
-            data: args.modifiedTaskData,
-          });
-          setTasks(processData(_tasks));
-          ganttRef.current?.refresh();
-          break;
-        }
-
-        case "delete": {
-          const _tasks: any = await request.post("tasks/update", {
-            id: currentProject["project_id"],
-            data: args.modifiedTaskData,
-            target: args.data[0]?.TaskID || null,
-          });
-          setTasks(processData(_tasks));
-          ganttRef.current?.refresh();
-          break;
-        }
-
-        case "indented": {
-          console.log(ganttRef.current?.dataSource);
-          console.log(args.modifiedRecords.slice());
-          const _tasks: any = await request.post("tasks/update", {
-            id: currentProject["project_id"],
-            data: args.modifiedRecords.slice().map((r: any) => ({
-              ...r,
-              ParentTaskId: r?.parentItem?.taskId,
-            })),
-          });
-          setTasks(processData(_tasks));
-          ganttRef.current?.refresh();
-          break;
-        }
-
-        case "outdented": {
-          console.log(args.modifiedRecords.slice());
-          const _tasks: any = await request.post("tasks/update", {
-            id: currentProject["project_id"],
-            data: args.modifiedRecords.slice().map((r: any) => ({
-              ...r,
-              ParentTaskId: r?.parentItem?.taskId,
-            })),
-          });
-          setTasks(processData(_tasks));
-          ganttRef.current?.refresh();
-          break;
-        }
-
-        case "rowDropped": {
-          const orders = serializeTasks(tasks);
-          const dropped = args.dropRecord;
-          const modified = args.modifiedRecords;
-
-          if (!modified.some((r: any) => r.TaskID === dropped.TaskID)) {
-            modified.push(dropped);
-          }
-
-          modified.forEach((m: any) => {
-            const taskid = m.TaskID;
-            orders.some((o: any) => {
-              if (o.TaskID == taskid) {
-                o.StartDate = m.StartDate;
-                o.EndDate = m.EndDate;
-                o.Progress = m.Progress;
-                o.Predecessor = m.Predecessor;
-                o.TaskIndex = m.index;
-                o.ParentTaskId = m.parentItem?.taskId
-                  ? m.parentItem?.taskId
-                  : null;
-                return true;
-              } else {
-                return false;
-              }
-            });
-          });
-
-          const _tasks: any = await request.post("tasks/update_index", {
-            id: currentProject["project_id"],
-            tasks: orders,
-          });
-          setTasks(processData(_tasks));
-          ganttRef.current?.refresh();
-          break;
-        }
-      }
-    } catch (error: any) {
-      message.error(error.message);
-      await fetchTasks();
+    switch (args.requestType) {
+      case "add":
+      case "save":
+      case "delete":
+      case "indented":
+      case "outdented":
+      case "rowDropped":
+        ganttRef.current?.toolbarModule.enableItems(
+          ["save_changes", "reset_changes"],
+          true
+        );
+        break;
     }
   };
 
-  if (loading) {
-    return (
-      <div className="d-grid-center bg-white p-4 border h-full">Loading...</div>
-    );
-  }
-
-  if (
-    !dayjs(currentProject["schedule_start_date"], "YYYY-MM-DD").isValid() ||
-    !dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD").isValid()
-  ) {
-    return (
-      <div className="bg-white p-4 border h-full">
-        Please select&nbsp;
-        <span className="text-info heading">Schedule Start Date</span> and&nbsp;
-        <span className="text-info heading">Schedule End Date</span>
-      </div>
-    );
-  }
-
   return (
-    <GanttComponent
-      ref={ganttRef}
-      includeWeekend={true}
-      highlightWeekends={true}
-      dataSource={tasks}
-      dateFormat="y-MM-dd"
-      treeColumnIndex={1}
-      allowSelection={true}
-      showColumnMenu={false}
-      allowUnscheduledTasks={true}
-      projectStartDate={dayjs(
-        currentProject["schedule_start_date"],
-        "YYYY-MM-DD"
-      )
-        .subtract(7, "day")
-        .format("YYYY-MM-DD")}
-      projectEndDate={dayjs(currentProject["schedule_end_date"], "YYYY-MM-DD")
-        .add(1, "day")
-        .format("YYYY-MM-DD")}
-      taskFields={taskFields}
-      timelineSettings={timelineSettings}
-      splitterSettings={{ position: "50%" }}
-      height="100%"
-      editSettings={editSettings}
-      gridLines="Both"
-      toolbar={toolbar}
-      labelSettings={{ leftLabel: "TaskName", taskLabel: "Progress" }}
-      loadingIndicator={{ indicatorType: "Shimmer" }}
-      enableContextMenu={true}
-      allowRowDragAndDrop={true}
-      allowResizing={true}
-      contextMenuItems={contextMenuItems}
-      toolbarClick={onClickToolbar}
-      showOverAllocation={visibleAllocation}
-      allowExcelExport={true}
-      allowPdfExport={true}
-      actionComplete={onAction}
-    >
-      <ColumnsDirective>
-        <ColumnDirective field="TaskID" width="50"></ColumnDirective>
-        <ColumnDirective
-          field="TaskName"
-          headerText="Task Name"
-          width="300"
-          clipMode="EllipsisWithTooltip"
-        ></ColumnDirective>
-        <ColumnDirective field="StartDate" textAlign="Right"></ColumnDirective>
-        <ColumnDirective field="EndDate" textAlign="Right"></ColumnDirective>
-        <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
-        <ColumnDirective
-          field="ActualStartDate"
-          editType="datepickeredit"
-          format={{ type: "date", format: "y-MM-dd" }}
-          textAlign="Right"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="ActualEndDate"
-          editType="datepickeredit"
-          format={{ type: "date", format: "y-MM-dd" }}
-          textAlign="Right"
-        ></ColumnDirective>
-        <ColumnDirective
-          field="Progress"
-          textAlign="Right"
-          template={progressTemplate}
-        ></ColumnDirective>
-        <ColumnDirective field="Predecessor"></ColumnDirective>
-      </ColumnsDirective>
-      <AddDialogFieldsDirective>
-        <AddDialogFieldDirective
-          type="Custom"
-          headerText="General"
-          fields={[
-            "TaskName",
-            "Progress",
-            "StartDate",
-            "EndDate",
-            "ActualStartDate",
-            "ActualEndDate",
+    <div className="relative h-full">
+      <GanttComponent
+        ref={ganttRef}
+        includeWeekend={true}
+        highlightWeekends={true}
+        dataSource={[]}
+        dateFormat="y-MM-dd"
+        treeColumnIndex={1}
+        allowSelection={true}
+        showColumnMenu={false}
+        allowUnscheduledTasks={true}
+        taskFields={taskFields}
+        timelineSettings={timelineSettings}
+        timezone="UTC"
+        splitterSettings={{ position: "50%" }}
+        height="100%"
+        editSettings={editSettings}
+        gridLines="Both"
+        toolbar={toolbar}
+        labelSettings={{ rightLabel: "TaskName", taskLabel: "Progress" }}
+        enableContextMenu={true}
+        allowRowDragAndDrop={true}
+        allowResizing={true}
+        contextMenuItems={contextMenuItems}
+        toolbarClick={onClickToolbar}
+        showOverAllocation={visibleAllocation}
+        allowExcelExport={true}
+        allowPdfExport={true}
+        actionBegin={onBeforeAction}
+        actionComplete={onAction}
+      >
+        <ColumnsDirective>
+          <ColumnDirective field="TaskID" width="50"></ColumnDirective>
+          <ColumnDirective
+            field="TaskName"
+            headerText="Task Name"
+            width="300"
+            clipMode="EllipsisWithTooltip"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="StartDate"
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective field="EndDate" textAlign="Right"></ColumnDirective>
+          <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
+          <ColumnDirective
+            field="ActualStartDate"
+            editType="datepickeredit"
+            format={{ type: "date", format: "y-MM-dd" }}
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="ActualEndDate"
+            editType="datepickeredit"
+            format={{ type: "date", format: "y-MM-dd" }}
+            textAlign="Right"
+          ></ColumnDirective>
+          <ColumnDirective
+            field="Progress"
+            textAlign="Right"
+            template={progressTemplate}
+          ></ColumnDirective>
+          <ColumnDirective field="Predecessor"></ColumnDirective>
+        </ColumnsDirective>
+        <AddDialogFieldsDirective>
+          <AddDialogFieldDirective
+            type="Custom"
+            headerText="General"
+            fields={[
+              "TaskName",
+              "Progress",
+              "StartDate",
+              "EndDate",
+              "ActualStartDate",
+              "ActualEndDate",
+            ]}
+          ></AddDialogFieldDirective>
+          <AddDialogFieldDirective type="Dependency"></AddDialogFieldDirective>
+        </AddDialogFieldsDirective>
+        <EditDialogFieldsDirective>
+          <EditDialogFieldDirective
+            type="Custom"
+            headerText="General"
+            fields={[
+              "TaskName",
+              "Progress",
+              "StartDate",
+              "EndDate",
+              "ActualStartDate",
+              "ActualEndDate",
+            ]}
+          ></EditDialogFieldDirective>
+          <EditDialogFieldDirective type="Dependency"></EditDialogFieldDirective>
+        </EditDialogFieldsDirective>
+        <Inject
+          services={[
+            Edit,
+            Selection,
+            Toolbar,
+            Resize,
+            RowDD,
+            DayMarkers,
+            ContextMenu,
+            ExcelExport,
+            PdfExport,
           ]}
-        ></AddDialogFieldDirective>
-        <AddDialogFieldDirective type="Dependency"></AddDialogFieldDirective>
-      </AddDialogFieldsDirective>
-      <EditDialogFieldsDirective>
-        <EditDialogFieldDirective
-          type="Custom"
-          headerText="General"
-          fields={[
-            "TaskName",
-            "Progress",
-            "StartDate",
-            "EndDate",
-            "ActualStartDate",
-            "ActualEndDate",
-          ]}
-        ></EditDialogFieldDirective>
-        <EditDialogFieldDirective type="Dependency"></EditDialogFieldDirective>
-      </EditDialogFieldsDirective>
-      <Inject
-        services={[
-          Edit,
-          Selection,
-          Toolbar,
-          Resize,
-          RowDD,
-          DayMarkers,
-          ContextMenu,
-          ExcelExport,
-          PdfExport,
-        ]}
-      />
-    </GanttComponent>
+        />
+      </GanttComponent>
+
+      <Overlay visible={loading} border={true}>
+        Loading...
+      </Overlay>
+    </div>
   );
 };
 

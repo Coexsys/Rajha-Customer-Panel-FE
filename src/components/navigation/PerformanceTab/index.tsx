@@ -81,7 +81,7 @@ const PerformanceTab = () => {
       setSelected(e);
       fetchScheduleVariance(e);
     } catch (error: any) {
-      message.error(error.message);
+      message.error(error.message || "Something went wrong");
     } finally {
       setLoading(false);
     }
@@ -97,22 +97,24 @@ const PerformanceTab = () => {
       try {
         setLoading(true);
         if (tab === "variance") {
-          const _tasks: any = await request.post("tasks/get", {
+          const result: any = await request.post("tasks/get", {
             id: currentProject["project_id"],
           });
-          setTasks(_tasks);
-          setSelected(_tasks.map((r: any) => r["TaskID"]));
-          await fetchScheduleVariance(_tasks.map((r: any) => r["TaskID"]));
+          setTasks(result["tasks"]);
+          setSelected(result["tasks"].map((r: any) => r["TaskID"]));
+          await fetchScheduleVariance(
+            result["tasks"].map((r: any) => r["TaskID"])
+          );
         } else {
           await fetchTeamPerformance();
         }
       } catch (error: any) {
-        message.error(error.message);
+        message.error(error.message || "Something went wrong");
       } finally {
         setLoading(false);
       }
     })();
-  }, [tab]);
+  }, [tab, currentProject["project_id"]]);
 
   return (
     <div className="d-flex flex-column bg-white px-6 py-4 border h-full overflow-auto">
@@ -137,19 +139,23 @@ const PerformanceTab = () => {
 
       {!loading && tab === "variance" && (
         <div className="d-flex flex-column gap-8">
-          <Select
-            mode="multiple"
-            value={selected}
-            onChange={(e) => onChange(e)}
-            maxTagCount="responsive"
-            disabled={loading}
-          >
-            {tasks.map((r: any) => (
-              <Select.Option key={r["TaskID"]} value={r["TaskID"]}>
-                {r["TaskName"]}
-              </Select.Option>
-            ))}
-          </Select>
+          <div>
+            <p className="mb-1">Select Tasks</p>
+            <Select
+              mode="multiple"
+              value={selected}
+              onChange={(e) => onChange(e)}
+              maxTagCount="responsive"
+              className="w-full"
+              disabled={loading}
+            >
+              {tasks.map((r: any) => (
+                <Select.Option key={r["TaskID"]} value={r["TaskID"]}>
+                  {r["TaskName"]}
+                </Select.Option>
+              ))}
+            </Select>
+          </div>
 
           <ReactApexChart
             options={{
@@ -233,7 +239,7 @@ const PerformanceTab = () => {
             }}
             series={performanceChartData["datasets"]}
             type="bar"
-            height={performanceChartData["labels"].length * 32}
+            height={performanceChartData["labels"].length * 20 + 90}
           />
 
           <table className="mb-4 table">
