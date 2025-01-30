@@ -59,9 +59,9 @@ const checkToken = (token: string) => {
     axios
       .post(
         process.env.NODE_ENV === "production"
-          ? "https://ylot.com/cxspsa_bk/api/auth/check"
+          ? "https://pm.coexsys.com/cxspsa_bk/api/auth/check"
           : "auth/check",
-        // ? "https://pm.coexsys.com/cxspsa_bk/api/auth/check"
+        // ? "https://ylot.com/cxspsa_bk/api/auth/check"
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       )
