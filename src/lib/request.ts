@@ -28,7 +28,7 @@ const post = (endpoint: string, payload: any = {}) => {
           error?.message === "Unauthorized"
         ) {
           location.href =
-            process.env.NODE_ENV === "production"
+            process.env.REACT_APP_ENV === "production"
               ? "/cxspsa/auth/signin"
               : "/psa/auth/signin";
           return;
@@ -58,7 +58,7 @@ const checkToken = (token: string) => {
 
     axios
       .post(
-        process.env.NODE_ENV === "production"
+        process.env.REACT_APP_ENV === "production"
           ? "https://pm.coexsys.com/cxspsa_bk/api/auth/check"
           : "auth/check",
         // ? "https://ylot.com/cxspsa_bk/api/auth/check"
@@ -72,7 +72,7 @@ const checkToken = (token: string) => {
           error?.message === "Unauthorized"
         ) {
           location.href =
-            process.env.NODE_ENV === "production"
+            process.env.REACT_APP_ENV === "production"
               ? "/cxspsa/auth/signin"
               : "/psa/auth/signin";
           return;

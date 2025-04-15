@@ -1,38 +1,42 @@
-import { Button } from "antd";
-import type { ButtonType } from "antd/es/button";
+import { Button as AntButton } from "antd"; // Rename to avoid conflict
+import type { ButtonProps as AntButtonProps, ButtonType } from "antd/es/button"; // Import Ant Design's ButtonProps
 import { TooltipComponent } from "@syncfusion/ej2-react-popups";
 import type { Position } from "@syncfusion/ej2-react-popups";
 import { useNavigate } from "react-router-dom";
 
-export interface IconButtonProps extends React.HTMLAttributes<HTMLDivElement> {
+// Create a type that omits conflicting properties from HTMLAttributes
+type OmittedHTMLAttributes = Omit<React.HTMLAttributes<HTMLElement>, keyof AntButtonProps>;
+
+// Extend the Ant Design ButtonProps with our custom props
+export interface IconButtonProps extends AntButtonProps, OmittedHTMLAttributes {
   tooltip?: string;
   position?: Position;
   href?: string;
-  type?: ButtonType;
-  children: React.ReactNode;
 }
 
 export const IconButton = ({
   tooltip = "",
   position = "TopCenter",
   href = "",
-  type = "text",
+  type = "default",
+  size = "large",
+  shape = "circle",
   children,
-  ...props
+  ...restProps // This now contains only props compatible with AntButton
 }: IconButtonProps) => {
   const navigate = useNavigate();
   const tooltipMessage = tooltip.trim();
-
+  
   const content = (
-    <Button
+    <AntButton
       type={type}
-      size="large"
-      shape="circle"
-      {...(href && { onClick: () => navigate(href) })}
-      {...props}
+      size={size}
+      shape={shape}
+      onClick={href ? () => navigate(href) : restProps.onClick}
+      {...restProps}
     >
       {children}
-    </Button>
+    </AntButton>
   );
 
   return tooltipMessage ? (

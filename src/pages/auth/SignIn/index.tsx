@@ -68,12 +68,14 @@ const SignIn = () => {
       setLoading(false);
     }
   };
+  const image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/logo.jpg";
+
 
   return (
     <div className="d-flex flex-column justify-center items-center h-screen">
       <Card width={400} padding={40} className="mb-2">
         <img
-          src="/images/logo.jpg"
+          src={image_path}
           alt=""
           className="mb-4"
           style={{ width: 120 }}

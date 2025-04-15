@@ -6,23 +6,23 @@ const Navbar = () => {
     <div className={styles["navbar"]}>
       <div className="d-flex items-center gap-2 py-1 font-12 container">
         <Link to="/navigation" className="nav-item">
-          <img src="/icons/icon-home.svg" alt="" width="16" />
+        <img src={`${process.env.REACT_APP_BASE_URL || ""}/icons/icon-home.svg`}  width="16" />
           Home
         </Link>
         <Link to="/collaboration" className="nav-item">
-          <img src="/icons/icon-team_collaboration.svg" alt="" width="16" />
+          <img src={`${process.env.REACT_APP_BASE_URL || ""}/icons/team_collaboration.svg`} alt="" width="16" />
           Collaboration
         </Link>
         <Link to="/requirements" className="nav-item">
-          <img src="/icons/icon-scope.svg" alt="" width="16" />
+          <img src={`${process.env.REACT_APP_BASE_URL || ""}/icons/icon-scope.svg`} alt="" width="16" />
           Requirements
         </Link>
         <Link to="/assumptions" className="nav-item">
-          <img src="/icons/icon-assumptions.svg" alt="" width="16" />
+          <img src={`${process.env.REACT_APP_BASE_URL || ""}/icons/icon-assumptions.svg`} alt="" width="16" />
           Assumptions
         </Link>
         <Link to="/project_documents" className="nav-item">
-          <img src="/icons/icon-documents.svg" alt="" width="16" />
+          <img src={`${process.env.REACT_APP_BASE_URL || ""}/icons/icon-documents.svg`} alt="" width="16" />
           Project Documents
         </Link>
         {/* <Link to="/project_summary" className="nav-item">

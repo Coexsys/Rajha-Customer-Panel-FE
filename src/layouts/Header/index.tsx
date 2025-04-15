@@ -7,12 +7,14 @@ import { IconHelp } from "@tabler/icons-react";
 
 const Header = () => {
   const { profile } = useContext(GlobalContext);
+  const image_path = `${process.env.REACT_APP_BASE_URL || ""}` + "/images/logo.jpg";
+
 
   return (
     <header className="bg-white py-2 border-bottom">
       <div className="d-flex justify-between items-center h-5 container">
         <Link to="/">
-          <img src="/images/logo.jpg" alt="" style={{ height: 20 }} />
+          <img src={image_path} alt="" style={{ height: 20 }} />
         </Link>
 
         <div className="d-flex items-center">

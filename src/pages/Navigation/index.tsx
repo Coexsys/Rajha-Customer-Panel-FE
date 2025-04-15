@@ -245,7 +245,7 @@ const Navigation = () => {
           >
             <IconButton tooltip="New Project">
               <img
-                src="/icons/icon-new_project.svg"
+              src={`${process.env.REACT_APP_BASE_URL || ""}/icons/icon-new_project.svg`}
                 alt="New Project"
                 width="20"
               />

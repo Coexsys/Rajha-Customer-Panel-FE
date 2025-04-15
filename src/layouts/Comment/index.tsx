@@ -127,7 +127,7 @@ const Comment = () => {
 
     const pusher = new Pusher(
       "local",
-      process.env.NODE_ENV === "production" ? prodOption : devOption
+      process.env.REACT_APP_ENV === "production" ? prodOption : devOption
     );
 
     const channel = pusher.subscribe("chat");

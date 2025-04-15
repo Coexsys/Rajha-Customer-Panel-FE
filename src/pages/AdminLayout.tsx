@@ -15,7 +15,7 @@ const AdminLayout = () => {
       <Header />
       <Outlet />
     </>
-  ) : process.env.NODE_ENV === "production" ? (
+  ) : process.env.REACT_APP_ENV === "production" ? (
     <HardNavigate to="/cxspsa/auth/signin" />
   ) : (
     <Navigate to="/auth/signin" />

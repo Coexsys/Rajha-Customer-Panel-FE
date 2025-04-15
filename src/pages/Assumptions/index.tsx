@@ -88,11 +88,16 @@ const Assumptions = () => {
               )}
               {data.map((r: any) => (
                 <tr key={r["assumption_id"]}>
-                  <td className="text-primary underline">
-                    <Link to={`/assumptions/${r["assumption_id"]}`}>
-                      {r["assumption_id"]}
-                    </Link>
+                 <td className="">
+                    {r["type"] === null || r["type"] === "docx" ? (
+                      <Link to={`/assumptions/${r["assumption_id"]}`} className="text-primary underline">
+                        {r["assumption_id"]}
+                      </Link>
+                    ) : (
+                      <span className="text-secondary">{r["assumption_id"]}</span>
+                    )}
                   </td>
+
                   <td>{r["title"]}</td>
                   <td>{r["created_at"]}</td>
                   <td>{r["created_by"]}</td>

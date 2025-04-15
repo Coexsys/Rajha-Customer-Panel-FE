@@ -89,10 +89,14 @@ const Requirements = () => {
               )}
               {data.map((r: any) => (
                 <tr key={r["req_id"]}>
-                  <td className="text-primary underline">
-                    <Link to={`/requirements/${r["req_id"]}`}>
-                      {r["req_id"]}
-                    </Link>
+                   <td className="">
+                    {r["type"] === null || r["type"] === "docx" ? (
+                      <Link to={`/requirements/${r["req_id"]}`} className="text-primary underline">
+                        {r["req_id"]}
+                      </Link>
+                    ) : (
+                      <span className="text-secondary">{r["req_id"]}</span>
+                    )}
                   </td>
                   <td>{r["title"]}</td>
                   <td>{r["severity"]}</td>

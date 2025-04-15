@@ -8,8 +8,7 @@ import { registerLicense } from "@syncfusion/ej2-base";
 import "./app.css";
 
 // Register Syncfusion License Key
-registerLicense(process.env.REACT_APP_SYNCFUION_LICENSE_KEY || "");
-
+registerLicense(process.env.REACT_APP_SYNCFUION_LICENSE_KEY || "Ngo9BigBOggjHTQxAR8/V1NMaF5cXmBCf1FpRmJGdld5fUVHYVZUTXxaS00DNHVRdkdmWXxfcnRURmNfWEZyW0o=");
 const root = ReactDOM.createRoot(document.getElementById("root"));
 
 root.render(
