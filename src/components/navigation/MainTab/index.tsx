@@ -33,12 +33,13 @@ const MainTab = () => {
 
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
-
+  
+    // Sort tasks by TaskIndex to maintain order
     tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
-
-    tasks.forEach((task: any, index) => {
+  
+    tasks.forEach((task: any) => {
       task.subtasks = [];
-
+  
       // Set ScheduleDate, ActualDate
       task.ActualStartDate = task.ActualStartDate
         ? new Date(task.ActualStartDate)
@@ -48,63 +49,66 @@ const MainTab = () => {
         : null;
       task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
       task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
-
+  
       taskMap[task.TaskID] = task;
     });
-
+  
     const out: any[] = [];
-
+  
     tasks.forEach((task) => {
-      if (task.ParentTaskId === 0) {
+      // Check if this is a root task (ParentTaskId is 0 or null)
+      if (task.ParentTaskId === 0 || task.ParentTaskId === null || task.ParentTaskId === undefined) {
         out.push(task);
       } else {
+        // Find parent task using the exact TaskID
         const parentTask = taskMap[task.ParentTaskId];
         if (parentTask) {
           parentTask.subtasks.push(task);
+        } else {
+          // If parent not found, treat as root task
+          out.push(task);
         }
       }
     });
-
+  
     return out;
   };
 
   const serializeTasks = (tasks: any[]) => {
     const out: any[] = [];
 
-    tasks.forEach((task: any) => (task.ParentTaskId = 0));
-
-    const serialize = (tasks: any[]) => {
+    const serialize = (tasks: any[], parentId: number = 0) => {
       tasks.forEach((task: any) => {
-        out.push(task);
+        // Create a copy of the task to avoid mutating the original
+        const serializedTask = {
+          TaskID: task.TaskID,
+          TaskName: task.TaskName,
+          TaskNumber: task.TaskNumber,
+          TaskIndex: out.length, // Use current length as index
+          ActualStartDate: task.ActualStartDate,
+          ActualEndDate: task.ActualEndDate,
+          StartDate: task.StartDate,
+          EndDate: task.EndDate,
+          Milestone: task.Milestone,
+          ParentTaskId: parentId, // Set the correct parent ID
+          Predecessor: task.Predecessor,
+          Progress: task.Progress,
+          Resources: task.Resources,
+          New: task.New || false,
+          NewParent: task.NewParent || false,
+        };
 
+        out.push(serializedTask);
+
+        // If this task has subtasks, serialize them recursively
         if (task.subtasks && task.subtasks.length > 0) {
-          task.subtasks.forEach((r: any) => {
-            r.ParentTaskId = task.TaskID;
-            r.NewParent = task.New || false;
-          });
-          serialize(task.subtasks);
+          serialize(task.subtasks, task.TaskID);
         }
       });
     };
 
     serialize(tasks);
-    return out.map((r: any, index: number) => ({
-      TaskID: r.TaskID,
-      TaskName: r.TaskName,
-      TaskNumber: r.TaskNumber,
-      TaskIndex: index,
-      ActualStartDate: r.ActualStartDate,
-      ActualEndDate: r.ActualEndDate,
-      StartDate: r.StartDate,
-      EndDate: r.EndDate,
-      Milestone: r.Milestone,
-      ParentTaskId: r.ParentTaskId,
-      Predecessor: r.Predecessor,
-      Progress: r.Progress,
-      Resources: r.Resources,
-      New: r.New || false,
-      NewParent: r.NewParent || false,
-    }));
+    return out;
   };
 
   const fetchTasks = async () => {
