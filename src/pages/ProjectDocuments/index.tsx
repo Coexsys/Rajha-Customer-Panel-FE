@@ -388,6 +388,10 @@ const ProjectDocuments = () => {
   };
 
   const handleFileUpload = async (file: File, folderId: string) => {
+    if (!currentProject || !currentProject["project_id"]) {
+      message.error('Please select a project before uploading files');
+      return;
+    }
     const allowedExtensions = ['.pdf', '.doc', '.docx', '.xlsx', '.xls', '.ppt', '.pptx', '.txt', '.csv', '.zip', '.rar', '.jpg', '.jpeg', '.png', '.gif'];
     const maxFileSize = 10 * 1024 * 1024; // 10MB in bytes
   
@@ -636,6 +640,33 @@ const ProjectDocuments = () => {
   if (loading) {
     return <div className="d-grid-center h-full">Loading...</div>;
   }
+  if (!currentProject || !currentProject["project_id"]) {
+    return (
+      <div className="d-flex flex-column pt-6 pb-4 h-full overflow-hidden">
+        <FormLabel label="Project" className="mb-4">
+          <Select
+            value={undefined}
+            onChange={onChangeProject}
+            style={{ width: 200 }}
+            placeholder="Select a project"
+          >
+            {projects.map((project: any) => (
+              <Select.Option key={project.project_id} value={project.project_id}>
+                {project.project_name}
+              </Select.Option>
+            ))}
+          </Select>
+        </FormLabel>
+        <div className="d-grid-center h-full">
+          <div className="text-center">
+            <h3>No Project Selected</h3>
+            <p>Please select a project to view or upload documents.</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  
 
   return (
     <div className="d-flex flex-column pt-6 pb-4 h-full overflow-hidden">
