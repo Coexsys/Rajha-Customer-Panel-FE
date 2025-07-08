@@ -32,15 +32,18 @@ const MainTab = () => {
   const [visibleAllocation, setVisibleAllocation] = useState<boolean>(true);
 
   const processData = (tasks: any[]) => {
-    const taskMap: any = {};
+    const taskMap: Record<number, any> = {};
   
-    // Sort tasks by TaskIndex to maintain order
-    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
-  
+    // Sort and normalize task fields
+    tasks.sort((a: any, b: any) => parseInt(a.TaskID) - parseInt(b.TaskID));  
     tasks.forEach((task: any) => {
+      // Parse IDs as integers to ensure matching works correctly
+      task.TaskID = parseInt(task.TaskID);
+      task.ParentTaskId = parseInt(task.ParentTaskId);
+  
       task.subtasks = [];
   
-      // Set ScheduleDate, ActualDate
+      // Convert date strings to Date objects
       task.ActualStartDate = task.ActualStartDate
         ? new Date(task.ActualStartDate)
         : null;
@@ -55,17 +58,16 @@ const MainTab = () => {
   
     const out: any[] = [];
   
-    tasks.forEach((task) => {
-      // Check if this is a root task (ParentTaskId is 0 or null)
-      if (task.ParentTaskId === 0 || task.ParentTaskId === null || task.ParentTaskId === undefined) {
+    tasks.forEach((task: any) => {
+      // Identify root-level tasks (ParentTaskId = 0 or missing)
+      if (!task.ParentTaskId || task.ParentTaskId === 0) {
         out.push(task);
       } else {
-        // Find parent task using the exact TaskID
         const parentTask = taskMap[task.ParentTaskId];
         if (parentTask) {
           parentTask.subtasks.push(task);
         } else {
-          // If parent not found, treat as root task
+          // fallback: if parent not found, treat it as root
           out.push(task);
         }
       }
@@ -73,42 +75,45 @@ const MainTab = () => {
   
     return out;
   };
-
+  
+  
   const serializeTasks = (tasks: any[]) => {
     const out: any[] = [];
 
-    const serialize = (tasks: any[], parentId: number = 0) => {
+    tasks.forEach((task: any) => (task.ParentTaskId = 0));
+
+    const serialize = (tasks: any[]) => {
       tasks.forEach((task: any) => {
-        // Create a copy of the task to avoid mutating the original
-        const serializedTask = {
-          TaskID: task.TaskID,
-          TaskName: task.TaskName,
-          TaskNumber: task.TaskNumber,
-          TaskIndex: out.length, // Use current length as index
-          ActualStartDate: task.ActualStartDate,
-          ActualEndDate: task.ActualEndDate,
-          StartDate: task.StartDate,
-          EndDate: task.EndDate,
-          Milestone: task.Milestone,
-          ParentTaskId: parentId, // Set the correct parent ID
-          Predecessor: task.Predecessor,
-          Progress: task.Progress,
-          Resources: task.Resources,
-          New: task.New || false,
-          NewParent: task.NewParent || false,
-        };
+        out.push(task);
 
-        out.push(serializedTask);
-
-        // If this task has subtasks, serialize them recursively
         if (task.subtasks && task.subtasks.length > 0) {
-          serialize(task.subtasks, task.TaskID);
+          task.subtasks.forEach((r: any) => {
+            r.ParentTaskId = task.TaskID;
+            r.NewParent = task.New || false;
+          });
+          serialize(task.subtasks);
         }
       });
     };
 
     serialize(tasks);
-    return out;
+    return out.map((r: any, index: number) => ({
+      TaskID: r.TaskID,
+      TaskName: r.TaskName,
+      TaskNumber: r.TaskNumber,
+      TaskIndex: index,
+      ActualStartDate: r.ActualStartDate,
+      ActualEndDate: r.ActualEndDate,
+      StartDate: r.StartDate,
+      EndDate: r.EndDate,
+      Milestone: r.Milestone,
+      ParentTaskId: r.ParentTaskId,
+      Predecessor: r.Predecessor,
+      Progress: r.Progress,
+      Resources: r.Resources,
+      New: r.New || false,
+      NewParent: r.NewParent || false,
+    }));
   };
 
   const fetchTasks = async () => {
