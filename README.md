@@ -2,7 +2,6 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Gantt Component - README</title>
 </head>
 <body>
   <h1>Gantt Component</h1>
@@ -30,15 +29,15 @@ Project A:
 
   <h2>Task Display Order</h2>
   <p>
-    Tasks are shown in <strong>descending order</strong> based on their ID, regardless of their parent-child relationship.
+    Tasks are shown in <strong>ascending order</strong> based on their ID, regardless of their parent-child relationship.
   </p>
 
   <h3>Example Display Order:</h3>
   <ol>
-    <li>Task 4: "Development"</li>
-    <li>Task 3: "UX Research" (Child of Task 1)</li>
-    <li>Task 2: "UI Design" (Child of Task 1)</li>
     <li>Task 1: "Design Phase"</li>
+    <li>Task 2: "UI Design" (Child of Task 1)</li>
+    <li>Task 3: "UX Research" (Child of Task 1)</li>
+    <li>Task 4: "Development"</li>
   </ol>
 
   <h2>Notes</h2>
