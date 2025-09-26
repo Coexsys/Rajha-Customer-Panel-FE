@@ -3,13 +3,17 @@ import { message } from "antd";
 import {
   GanttComponent,
   EditDialogFieldsDirective,
-  DayMarkers,
+  AddDialogFieldsDirective,
   EditDialogFieldDirective,
+  AddDialogFieldDirective,
+  DayMarkers,
   Inject,
   Edit,
   Selection,
   Resize,
+  RowDD,
   Toolbar,
+  ContextMenu,
   ColumnsDirective,
   ColumnDirective,
   ExcelExport,
@@ -58,72 +62,115 @@ const ResourceAllocationTab = () => {
   };
 
   const processData = (tasks: any[]) => {
-    const taskMap: any = {};
-
-    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
-
+    const taskMap: Record<number, any> = {};
+  
+    // Sort and normalize task fields - same as MainTab
+    tasks.sort((a: any, b: any) => parseInt(a.TaskID) - parseInt(b.TaskID));  
     tasks.forEach((task: any) => {
+      // Parse IDs as integers to ensure matching works correctly
+      task.TaskID = parseInt(task.TaskID);
+      task.ParentTaskId = parseInt(task.ParentTaskId);
+  
       task.subtasks = [];
+  
+      // Convert date strings to Date objects - same as MainTab
+      task.ActualStartDate = task.ActualStartDate
+        ? new Date(task.ActualStartDate)
+        : null;
+      task.ActualEndDate = task.ActualEndDate
+        ? new Date(task.ActualEndDate)
+        : null;
+      task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
+      task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
 
-      // Set HoursCharged and HoursLeft
+      // Set HoursCharged and HoursLeft - specific to ResourceAllocationTab
       if (!task.StartDate || !task.EndDate) {
         task.HoursLeft = null;
       } else {
-        const startDate = dayjs(task.StartDate, "YYYY-MM-DD");
-        const endDate = dayjs(task.EndDate, "YYYY-MM-DD");
+        const startDate = dayjs(task.StartDate);
+        const endDate = dayjs(task.EndDate);
         const duration = endDate.diff(startDate, "day") + 1;
-        const hoursLeft = 8 * duration * (1 - task.Progress / 100);
+        const hoursLeft = 8 * duration * (1 - (task.Progress || 0) / 100);
         task.HoursLeft = hoursLeft.toFixed(2);
       }
       task.HoursCharged = 0;
 
-      // Set StartDate and EndDate
-      task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
-      task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
-
-      // Set Resources
-      task.resources = task.Resources.split(",")
-        .filter((r: string) => r !== "")
-        .map((r: string) => parseInt(r));
+      // Set Resources - specific to ResourceAllocationTab
+      if (task.Resources && typeof task.Resources === 'string') {
+        task.resources = task.Resources.split(",")
+          .filter((r: string) => r !== "" && r !== null && r !== undefined)
+          .map((r: string) => {
+            const resourceId = parseInt(r);
+            const owner = owners.find((o: any) => o.id === resourceId);
+            return owner || { id: resourceId, name: `Resource ${resourceId}` };
+          });
+      } else {
+        task.resources = [];
+      }
 
       taskMap[task.TaskID] = task;
     });
 
     const out: any[] = [];
-
-    tasks.forEach((task) => {
-      if (task.ParentTaskId === 0) {
+  
+    tasks.forEach((task: any) => {
+      // Identify root-level tasks (ParentTaskId = 0 or missing) - same as MainTab
+      if (!task.ParentTaskId || task.ParentTaskId === 0) {
         out.push(task);
       } else {
         const parentTask = taskMap[task.ParentTaskId];
         if (parentTask) {
           parentTask.subtasks.push(task);
+        } else {
+          // fallback: if parent not found, treat it as root
+          out.push(task);
         }
       }
     });
-
+  
     return out;
   };
 
   const serializeTasks = (tasks: any[]) => {
     const out: any[] = [];
 
+    // Set all root tasks ParentTaskId to 0 - same as MainTab
+    tasks.forEach((task: any) => (task.ParentTaskId = 0));
+
     const serialize = (tasks: any[]) => {
       tasks.forEach((task: any) => {
-        out.push({
-          TaskID: task.TaskID,
-          Resources: task.resources.map((r: any) => r.id).join(","),
-          Milestone: task.Milestone,
-        });
+        out.push(task);
 
         if (task.subtasks && task.subtasks.length > 0) {
+          task.subtasks.forEach((r: any) => {
+            r.ParentTaskId = task.TaskID;
+            r.NewParent = task.New || false;
+          });
           serialize(task.subtasks);
         }
       });
     };
 
     serialize(tasks);
-    return out;
+    
+    // Return data with resource-specific fields
+    return out.map((r: any, index: number) => ({
+      TaskID: r.TaskID,
+      TaskName: r.TaskName,
+      TaskNumber: r.TaskNumber,
+      TaskIndex: index,
+      ActualStartDate: r.ActualStartDate,
+      ActualEndDate: r.ActualEndDate,
+      StartDate: r.StartDate,
+      EndDate: r.EndDate,
+      Milestone: r.Milestone,
+      ParentTaskId: r.ParentTaskId,
+      Predecessor: r.Predecessor,
+      Progress: r.Progress,
+      Resources: r.resources ? r.resources.map((res: any) => res.id || res).join(",") : "",
+      New: r.New || false,
+      NewParent: r.NewParent || false,
+    }));
   };
 
   const fetchTasks = async () => {
@@ -194,20 +241,23 @@ const ResourceAllocationTab = () => {
     startDate: "StartDate",
     endDate: "EndDate",
     duration: "Duration",
-    hoursCharged: "HoursCharged",
-    hoursLeft: "HoursLeft",
-    resourceInfo: "resources",
     progress: "Progress",
     dependency: "Predecessor",
     child: "subtasks",
+    actualStartDate: "ActualStartDate",
+    actualEndDate: "ActualEndDate",
+    resourceInfo: "resources",
   };
+
   const resourceFields = {
     id: "id",
     name: "name",
   };
+
   const editSettings: EditSettingsModel = {
     allowEditing: currentProject["project_status"] === "Open",
   };
+
   const toolbar = [
     {
       id: "save_changes",
@@ -243,6 +293,8 @@ const ResourceAllocationTab = () => {
     "PdfExport",
     {
       id: "viewmode",
+      text: "View Mode",
+      tooltipText: "View Mode",
       template: () => (
         <Select
           width={100}
@@ -257,6 +309,7 @@ const ResourceAllocationTab = () => {
       ),
     },
   ];
+
   const timelineSettings: TimelineSettingsModel = {
     topTier: {
       unit: "Week",
@@ -265,12 +318,31 @@ const ResourceAllocationTab = () => {
     bottomTier: { unit: "Day" },
   };
 
+  const contextMenuItems: any = [
+    "TaskInformation",
+    "Add",
+    "Save",
+    "Cancel",
+    "DeleteTask",
+    "DeleteDependency",
+    "Indent",
+    "Outdent",
+  ];
+
+  const progressTemplate = (props: any) => {
+    return props.taskData.Progress + "%";
+  };
+
   const resourcesTemplate = (props: any) => {
+    if (!props.taskData.resources || !Array.isArray(props.taskData.resources)) {
+      return null;
+    }
+    
     return props.taskData.resources
-      .filter((r: any) => !!r["name"])
+      .filter((r: any) => r && r.name)
       .map((r: any) => (
-        <div key={r["id"]} className="resource">
-          &nbsp;&nbsp;&nbsp;{r["name"]}&nbsp;&nbsp;&nbsp;
+        <div key={r.id} className="resource">
+          &nbsp;&nbsp;&nbsp;{r.name}&nbsp;&nbsp;&nbsp;
         </div>
       ));
   };
@@ -358,11 +430,14 @@ const ResourceAllocationTab = () => {
         gridLines="Both"
         toolbar={toolbar}
         labelSettings={{ rightLabel: "resources", taskLabel: "Progress" }}
+        enableContextMenu={false}
+        allowRowDragAndDrop={false}
+        allowResizing={true}
+        contextMenuItems={contextMenuItems}
         toolbarClick={onClickToolbar}
         showOverAllocation={visibleAllocation}
         resourceFields={resourceFields}
         resources={owners}
-        allowResizing={true}
         workUnit="Hour"
         allowExcelExport={true}
         allowPdfExport={true}
@@ -376,7 +451,6 @@ const ResourceAllocationTab = () => {
             headerText="Task Name"
             width="300"
             clipMode="EllipsisWithTooltip"
-            allowEditing={false}
           ></ColumnDirective>
           <ColumnDirective
             field="StartDate"
@@ -428,6 +502,12 @@ const ResourceAllocationTab = () => {
             edit={dropdownlist}
           ></ColumnDirective>
         </ColumnsDirective>
+        <AddDialogFieldsDirective>
+          <AddDialogFieldDirective
+            type="General"
+            headerText="General"
+          ></AddDialogFieldDirective>
+        </AddDialogFieldsDirective>
         <EditDialogFieldsDirective>
           <EditDialogFieldDirective
             type="General"

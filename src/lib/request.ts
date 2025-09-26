@@ -27,11 +27,16 @@ const post = (endpoint: string, payload: any = {}) => {
           error?.response?.data?.message === "Unauthorized" ||
           error?.message === "Unauthorized"
         ) {
-          location.href =
-            process.env.REACT_APP_ENV === "production"
-              ? "/cxspsa/auth/signin"
-              : "/psa/auth/signin";
-          return;
+          if(process.env.REACT_APP_ENV === "production"){
+            window.location.href = "https://pm.coexsys.com/cxspsa/auth/signin";
+          }else {
+            window.location.href = "https://ylot.com/cxspsa/auth/signin";
+          }
+          // location.href =
+          //   process.env.REACT_APP_ENV === "production"
+          //     ? "/cxspsa/auth/signin"
+          //     : "/cxspsa/auth/signin";
+              return;
         }
 
         if (error.response && error.response.data) {
@@ -60,8 +65,8 @@ const checkToken = (token: string) => {
       .post(
         process.env.REACT_APP_ENV === "production"
           ? "https://pm.coexsys.com/cxspsa_bk/api/auth/check"
-          : "auth/check",
-        // ? "https://ylot.com/cxspsa_bk/api/auth/check"
+          // : "auth/check",
+        : "https://ylot.com/cxspsa_bk/api/auth/check",
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       )
@@ -71,11 +76,16 @@ const checkToken = (token: string) => {
           error?.response?.data?.message === "Unauthorized" ||
           error?.message === "Unauthorized"
         ) {
-          location.href =
-            process.env.REACT_APP_ENV === "production"
-              ? "/cxspsa/auth/signin"
-              : "/psa/auth/signin";
-          return;
+          if(process.env.REACT_APP_ENV === "production"){
+            window.location.href = "https://pm.coexsys.com/cxspsa/auth/signin";
+          }else {
+            window.location.href = "https://ylot.com/cxspsa/auth/signin";
+          }
+          // location.href =
+          //   process.env.REACT_APP_ENV === "production"
+          //     ? "/cxspsa/auth/signin"
+          //     : "/cxspsa/auth/signin";
+              return;
         }
 
         if (error.response && error.response.data) {
