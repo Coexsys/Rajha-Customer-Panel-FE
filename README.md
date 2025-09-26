@@ -1,6 +1,6 @@
 <h1>📌 Project Management System (PMS)</h1>
 
-<p><em>Note: This branch has no intro.</em></p>
+<p><em>This branch includes an intro using <strong>Driver.js</strong>.</em></p>
 
 <h2>✨ Features</h2>
 <ul>
@@ -9,6 +9,14 @@
   <li>Project progress tracking</li>
   <li>User roles and permissions</li>
   <li>Simple and responsive UI</li>
+  <li>Interactive intro powered by <strong>Driver.js</strong></li>
+</ul>
+
+<h2>🎯 Intro Guide</h2>
+<ul>
+  <li>On first login, the intro automatically starts.</li>
+  <li>A <strong>“?” button</strong> is available on the dashboard to launch the intro anytime.</li>
+  <li>The intro highlights all links, tabs, and key sections of the dashboard with explanations.</li>
 </ul>
 
 <h2>🛠️ Tech Stack</h2>
@@ -16,6 +24,7 @@
   <li><strong>Frontend:</strong> HTML, CSS, JavaScript</li>
   <li><strong>Backend:</strong> Node.js / Express</li>
   <li><strong>Database:</strong> MySQL / MongoDB</li>
+  <li><strong>Tour Library:</strong> <a href="https://driverjs.com/">Driver.js</a></li>
 </ul>
 
 <h2>🚀 Installation</h2>
@@ -26,6 +35,8 @@
   <li>Start the server: <code>npm start</code></li>
   <li>Open in browser: <code>http://localhost:3000</code></li>
 </ol>
+
+
 
 <h2>🤝 Contributing</h2>
 <p>
