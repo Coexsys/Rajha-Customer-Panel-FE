@@ -1,50 +1,38 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-</head>
-<body>
-  <h1>Gantt Component</h1>
+<h1>📌 Project Management System (PMS)</h1>
 
-  <h2>Overview</h2>
-  <p>
-    This component is used to manage and display tasks in a Gantt chart format, supporting hierarchical task relationships, auto-incrementing task IDs, and descending task order.
-  </p>
+<p><em>Note: This branch has no intro.</em></p>
 
-  <h2>Task ID Management</h2>
-  <ul>
-    <li>Each project has its own task ID counter starting from <strong>1</strong>.</li>
-    <li>IDs are auto-incremented for every task added, whether it is a parent or a child task.</li>
-    <li>Child tasks also follow the auto-incrementing ID sequence.</li>
-  </ul>
+<h2>✨ Features</h2>
+<ul>
+  <li>Create and manage multiple projects</li>
+  <li>Task assignment with deadlines</li>
+  <li>Project progress tracking</li>
+  <li>User roles and permissions</li>
+  <li>Simple and responsive UI</li>
+</ul>
 
-  <h3>Example:</h3>
-  <pre>
-Project A:
-  Task 1: "Design Phase" (Parent)
-  Task 2: "UI Design" (Child of Task 1)
-  Task 3: "UX Research" (Child of Task 1)
-  Task 4: "Development" (Parent)
-  </pre>
+<h2>🛠️ Tech Stack</h2>
+<ul>
+  <li><strong>Frontend:</strong> HTML, CSS, JavaScript</li>
+  <li><strong>Backend:</strong> Node.js / Express</li>
+  <li><strong>Database:</strong> MySQL / MongoDB</li>
+</ul>
 
-  <h2>Task Display Order</h2>
-  <p>
-    Tasks are shown in <strong>ascending order</strong> based on their ID, regardless of their parent-child relationship.
-  </p>
+<h2>🚀 Installation</h2>
+<ol>
+  <li>Clone the repository: <code>git clone https://github.com/your-username/pms.git</code></li>
+  <li>Navigate into the project folder: <code>cd pms</code></li>
+  <li>Install dependencies: <code>npm install</code></li>
+  <li>Start the server: <code>npm start</code></li>
+  <li>Open in browser: <code>http://localhost:3000</code></li>
+</ol>
 
-  <h3>Example Display Order:</h3>
-  <ol>
-    <li>Task 1: "Design Phase"</li>
-    <li>Task 2: "UI Design" (Child of Task 1)</li>
-    <li>Task 3: "UX Research" (Child of Task 1)</li>
-    <li>Task 4: "Development"</li>
-  </ol>
+<h2>🤝 Contributing</h2>
+<p>
+Contributions are welcome! Please fork the repository and submit a pull request.
+</p>
 
-  <h2>Notes</h2>
-  <ul>
-    <li>Each task is uniquely identified within its project.</li>
-    <li>The Gantt component automatically assigns task IDs sequentially.</li>
-    <li>Child tasks do not reset the ID sequence.</li>
-  </ul>
-</body>
-</html>
+<h2>📜 License</h2>
+<p>
+This project is licensed under the <a href="LICENSE">MIT License</a>.
+</p>
