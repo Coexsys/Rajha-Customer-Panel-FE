@@ -14,6 +14,7 @@ export interface TabProps {
   href: string;
   label: string;
   active?: boolean;
+  onClick?: () => void;
 }
 
 export const Tab = ({ href, label, active = false }: TabProps) => {

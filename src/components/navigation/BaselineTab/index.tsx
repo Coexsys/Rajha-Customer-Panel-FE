@@ -21,8 +21,8 @@ const BaselineTab = () => {
   const ganttRef = useRef<GanttComponent>(null);
   const { currentProject } = useContext(GlobalContext);
   const [loading, setLoading] = useState<boolean>(true);
-
-  const processData = (tasks: any[]) => {
+// sorting happens by task index
+ /* const processData = (tasks: any[]) => {
     tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
 
     tasks.forEach((task: any) => {
@@ -32,7 +32,17 @@ const BaselineTab = () => {
     });
 
     return tasks;
-  };
+  };*/
+  //sort by task id ascending - Raji
+  const processData = (tasks: any[]) => {
+  tasks.sort((a: any, b: any) => a.TaskID - b.TaskID); // sort ascending by TaskID
+  tasks.forEach((task: any) => {
+    task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
+    task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
+  });
+  return tasks;
+};
+
 
   const fetchTasks = async () => {
     if (!currentProject["project_id"]) {

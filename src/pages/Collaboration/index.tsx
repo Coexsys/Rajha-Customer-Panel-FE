@@ -57,8 +57,8 @@ const Collaboration = () => {
   const [comments, setComments] = useState<any[]>([]);
   const [hasPermission, setHasPermission] = useState<boolean>(true);
   const bottomRef = useRef<any>(null);
-  var inputRef: RichTextEditorComponent | null;
-  var mentionRef: any;
+  const inputRef = useRef<RichTextEditorComponent | null>(null);
+  const mentionRef = useRef<any>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [sendLoading, setSendLoading] = useState<boolean>(false);
 
@@ -173,10 +173,10 @@ const Collaboration = () => {
   };
 
   const onSend = async () => {
-    if (!inputRef) return;
+    if (!inputRef.current) return;
 
-    const text = inputRef.getText();
-    const htmlText = inputRef.getHtml();
+    const text = inputRef.current.getText();
+    const htmlText = inputRef.current.getHtml();
 
     if (text.trim() === "") {
       return;
@@ -184,7 +184,8 @@ const Collaboration = () => {
 
     try {
       setSendLoading(true);
-      inputRef.value = "";
+      inputRef.current.value = "";
+      inputRef.current.refresh();
       await request.post("comments/add", {
         text,
         htmlText,
@@ -200,11 +201,34 @@ const Collaboration = () => {
   const onActionBegin = (args: any) => {
     if (
       args.requestType === "EnterAction" &&
-      mentionRef.element.classList.contains("e-popup-open")
+      mentionRef.current?.element?.classList?.contains("e-popup-open")
     ) {
       args.cancel = true;
     }
   };
+
+  // Add keydown event listener for Ctrl+Enter
+  useEffect(() => {
+    if (!inputRef.current?.contentModule) return;
+
+    const editorElement = inputRef.current.contentModule.getEditPanel?.();
+
+    if (!editorElement) return;
+
+    const handleKeyDown = (e: Event) => {
+      const keyboardEvent = e as KeyboardEvent;
+      if (keyboardEvent.ctrlKey && keyboardEvent.key === "Enter") {
+        keyboardEvent.preventDefault();
+        onSend();
+      }
+    };
+
+    editorElement.addEventListener("keydown", handleKeyDown as EventListener);
+
+    return () => {
+      editorElement.removeEventListener("keydown", handleKeyDown as EventListener);
+    };
+  }, [onSend]);
 
   return (
     <div className="d-flex flex-column pt-6 pb-4 h-full overflow-hidden">
@@ -259,7 +283,7 @@ const Collaboration = () => {
 
           <div className="relative nogrow noshrink">
             <RichTextEditorComponent
-              ref={(ref) => (inputRef = ref)}
+              ref={inputRef}
               height={200}
               id="mention_integration"
               toolbarSettings={{ items: items }}
@@ -278,7 +302,7 @@ const Collaboration = () => {
             </RichTextEditorComponent>
 
             <MentionComponent
-              ref={(ref) => (mentionRef = ref)}
+              ref={mentionRef}
               target="#mention_integration_rte-edit-view"
               suggestionCount={999}
               showMentionChar={false}
@@ -296,7 +320,7 @@ const Collaboration = () => {
               loading={sendLoading}
               onClick={onSend}
             >
-              Comment
+              Send
             </Button>
           </div>
         </>

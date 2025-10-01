@@ -1,3 +1,4 @@
+// Raji issue 3 hoursleft hide #281
 import { useEffect, useState, useContext, useRef } from "react";
 import { message } from "antd";
 import {
@@ -27,13 +28,12 @@ const ResourceViewTab = () => {
 
   const processData = (tasks: any[]) => {
     const taskMap: any = {};
-
     tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
 
     tasks.forEach((task: any) => {
       task.subtasks = [];
 
-      // Set HoursCharged and HoursLeft
+      // Calculate HoursLeft
       if (!task.StartDate || !task.EndDate) {
         task.HoursLeft = null;
       } else {
@@ -45,32 +45,59 @@ const ResourceViewTab = () => {
       }
       task.HoursCharged = 0;
 
-      // Set StartDate and EndDate
+      // Convert dates
       task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
       task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
 
-      // Set Resources
-      task.resources = task.Resources.split(",")
-        .filter((r: string) => r !== "")
-        .map((r: string) => parseInt(r));
+      // Parse resources
+      task.resources = task.Resources
+        ? task.Resources.split(",").filter((r: string) => r !== "").map((r: string) => parseInt(r))
+        : [];
 
       taskMap[task.TaskID] = task;
     });
 
     const out: any[] = [];
-
-    tasks.forEach((task) => {
-      if (task.ParentTaskId === 0) {
-        out.push(task);
-      } else {
-        const parentTask = taskMap[task.ParentTaskId];
-        if (parentTask) {
-          parentTask.subtasks.push(task);
+    const serialize = (tasks: any[]) => {
+      tasks.forEach((task) => {
+        if (task.ParentTaskId === 0 || !task.ParentTaskId) {
+          out.push(task);
+        } else {
+          const parentTask = taskMap[task.ParentTaskId];
+          if (parentTask) {
+            parentTask.subtasks.push(task);
+          } else {
+            out.push(task);
+          }
         }
-      }
-    });
+      });
+    };
+    serialize(tasks);
 
-    return out;
+    return out.map((r: any, index: number) => ({
+      TaskID: r.TaskID,
+      TaskName: r.TaskName,
+      TaskNumber: r.TaskNumber,
+      TaskIndex: index,
+      ActualStartDate: r.ActualStartDate,
+      ActualEndDate: r.ActualEndDate,
+      StartDate: r.StartDate,
+      EndDate: r.EndDate,
+      Milestone: r.Milestone,
+      ParentTaskId: r.ParentTaskId,
+      Predecessor: r.Predecessor,
+      Progress: r.Progress,
+      // Keep as array of objects
+      resources: r.Resources
+        .split(",")
+        .filter((res: string) => res !== "")
+        .map((id: string) => {
+          const owner = owners.find((o: any) => o.id === parseInt(id));
+          return owner ? owner : { id: parseInt(id), name: `User-${id}` };
+        }),
+      New: r.New || false,
+      NewParent: r.NewParent || false,
+    }));
   };
 
   const fetchTasks = async () => {
@@ -116,13 +143,13 @@ const ResourceViewTab = () => {
     startDate: "StartDate",
     endDate: "EndDate",
     duration: "Duration",
-    hoursCharged: "HoursCharged",
-    hoursLeft: "HoursLeft",
     resourceInfo: "resources",
     progress: "Progress",
     dependency: "Predecessor",
     child: "subtasks",
+    showTaskId: true,
   };
+
   const resourceFields = {
     id: "id",
     name: "name",
@@ -145,12 +172,7 @@ const ResourceViewTab = () => {
     {
       id: "viewmode",
       template: () => (
-        <Select
-          width={100}
-          height={28}
-          className="mb-1"
-          onChange={onViewModeChange}
-        >
+        <Select width={100} height={28} className="mb-1" onChange={onViewModeChange}>
           <option value="Default">Default</option>
           <option value="Grid">Grid</option>
           <option value="Chart">Chart</option>
@@ -158,55 +180,32 @@ const ResourceViewTab = () => {
       ),
     },
   ];
+
   const timelineSettings: TimelineSettingsModel = {
-    topTier: {
-      unit: "Week",
-      format: "y-MM-dd",
-    },
+    topTier: { unit: "Week", format: "y-MM-dd" },
     bottomTier: { unit: "Day" },
   };
 
   const resourcesTemplate = (props: any) => {
-    if (props.taskData.resources && props.taskData.resources.length > 0) {
-      return props.taskData.resources.map((r: any) => (
-        <div key={r["id"]} className="resource">
-          &nbsp;&nbsp;&nbsp;{r["name"]}&nbsp;&nbsp;&nbsp;
-        </div>
-      ));
-    }
-
-    return null;
+    if (!props.taskData.resources || !Array.isArray(props.taskData.resources)) return null;
+    return (
+      <div className="resources-container">
+        {props.taskData.resources.map((r: any) => (
+          <div key={r.id} className="resource">        
+             &nbsp;&nbsp;&nbsp;{r.name}&nbsp;&nbsp;&nbsp;
+          </div>
+        ))}
+      </div>
+    );
   };
+  const hoursChargedTemplate = (props: any) =>
+    props.taskData.HoursCharged != null ? props.taskData.HoursCharged + " hours" : null;
 
-  const hoursChargedTemplate = (props: any) => {
-    if (
-      props.taskData.HoursCharged === null ||
-      props.taskData.HoursCharged === undefined
-    ) {
-      return null;
-    } else {
-      return props.taskData.HoursCharged + " hours";
-    }
-  };
+  const hoursLeftTemplate = (props: any) =>
+    props.taskData.HoursLeft != null ? props.taskData.HoursLeft + " hours" : null;
 
-  const hoursLeftTemplate = (props: any) => {
-    if (
-      props.taskData.HoursLeft === null ||
-      props.taskData.HoursLeft === undefined
-    ) {
-      return null;
-    } else {
-      return props.taskData.HoursLeft + " hours";
-    }
-  };
-
-  const milestoneTemplate = (props: any) => {
-    if (props.taskData.Milestone) {
-      return <div className="tag">{props.taskData.Milestone}</div>;
-    } else {
-      return null;
-    }
-  };
+  const milestoneTemplate = (props: any) =>
+    props.taskData.Milestone ? <div className="tag">{props.taskData.Milestone}</div> : null;
 
   const onClickToolbar = (args: ClickEventArgs) => {
     if (args.item.id === "showhidebar") {
@@ -216,9 +215,7 @@ const ResourceViewTab = () => {
     } else if (args.item.id?.endsWith("_csvexport")) {
       ganttRef.current?.csvExport();
     } else if (args.item.id?.endsWith("_pdfexport")) {
-      ganttRef.current?.pdfExport({
-        fitToWidthSettings: { isFitToWidth: true },
-      });
+      ganttRef.current?.pdfExport({ fitToWidthSettings: { isFitToWidth: true } });
     }
   };
 
@@ -243,7 +240,7 @@ const ResourceViewTab = () => {
         height="100%"
         gridLines="Both"
         toolbar={toolbar}
-        labelSettings={{ rightLabel: "resources", taskLabel: "Progress" }}
+        labelSettings={{ leftLabel: "TaskName", rightLabel: "Progress" }}
         loadingIndicator={{ indicatorType: "Shimmer" }}
         toolbarClick={onClickToolbar}
         showOverAllocation={visibleAllocation}
@@ -254,54 +251,39 @@ const ResourceViewTab = () => {
         allowPdfExport={true}
       >
         <ColumnsDirective>
-          <ColumnDirective field="TaskID" width="70"></ColumnDirective>
+          <ColumnDirective field="TaskID" headerText="Task ID" width="70" textAlign="Right" />
           <ColumnDirective
             field="TaskName"
             headerText="Task Name"
             width="300"
             clipMode="EllipsisWithTooltip"
-          ></ColumnDirective>
-          <ColumnDirective field="StartDate" visible={false}></ColumnDirective>
-          <ColumnDirective field="EndDate" visible={false}></ColumnDirective>
-          <ColumnDirective field="Progress" visible={false}></ColumnDirective>
+          />
+          <ColumnDirective field="StartDate" visible={false} />
+          <ColumnDirective field="EndDate" visible={false} />
+          <ColumnDirective field="Progress" visible={false} />
           <ColumnDirective
             field="resources"
             headerText="Resources"
             width={300}
             template={resourcesTemplate}
             clipMode="EllipsisWithTooltip"
-          ></ColumnDirective>
+          />
           <ColumnDirective
             field="HoursCharged"
-            headerText="HoursCharged"
+            headerText="Hours Charged"
             template={hoursChargedTemplate}
             textAlign="Right"
-          ></ColumnDirective>
-          <ColumnDirective field="Duration" textAlign="Right"></ColumnDirective>
-          <ColumnDirective
-            field="HoursLeft"
-            headerText="HoursLeft"
-            template={hoursLeftTemplate}
-            textAlign="Right"
-          ></ColumnDirective>
+          />
+          <ColumnDirective field="Duration" textAlign="Right" />
           <ColumnDirective
             field="Milestone"
             headerText="Milestone"
             editType="dropdownedit"
             width="120"
             template={milestoneTemplate}
-          ></ColumnDirective>
+          />
         </ColumnsDirective>
-        <Inject
-          services={[
-            Selection,
-            DayMarkers,
-            Toolbar,
-            Resize,
-            ExcelExport,
-            PdfExport,
-          ]}
-        />
+        <Inject services={[Selection, DayMarkers, Toolbar, Resize, ExcelExport, PdfExport]} />
       </GanttComponent>
 
       <Overlay visible={loading} border={true}>

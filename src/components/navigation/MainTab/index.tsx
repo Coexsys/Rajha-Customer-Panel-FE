@@ -289,17 +289,53 @@ const MainTab = () => {
       });
     }
   };
+   const onBeforeAction = async (args: any) => {
+  switch (args.requestType) {
+    case "beforeAdd":
+      args.newTaskData.New = true;
+      break;
+ 
+    case "beforeOpenAddDialog":
+      // Pre-fill new task name
+      args.rowData.TaskName = "New Task";
+ 
+      // Change the Save button text AFTER dialog is rendered
+      setTimeout(() => {
+        const saveBtn = document.querySelector(
+          ".e-gantt-dialog .e-footer-content .e-primary"
+        ) as HTMLButtonElement;
+ 
+        if (saveBtn) {
+          saveBtn.textContent = "Create Task";
+        }
+      });
+      break;
+ 
+    case "beforeOpenEditDialog":
+      // Ensure Save button is reset for edit dialog
+      setTimeout(() => {
+        const saveBtn = document.querySelector(
+          ".e-gantt-dialog .e-footer-content .e-primary"
+        ) as HTMLButtonElement;
+ 
+        if (saveBtn) {
+          saveBtn.textContent = "Save";
+        }
+      });
+      break;
+  }
+}
 
-  const onBeforeAction = async (args: any) => {
-    switch (args.requestType) {
-      case "beforeAdd":
-        args.newTaskData.New = true;
-        break;
-      case "beforeOpenAddDialog":
-        args.rowData.TaskName = "New Task";
-        break;
-    }
-  };
+  // const onBeforeAction = async (args: any) => {
+  //   switch (args.requestType) {
+  //     case "beforeAdd":
+  //       args.newTaskData.New = true;
+  //       break;
+  //     case "beforeOpenAddDialog":
+  //       args.rowData.TaskName = "New Task";
+  //       break;
+  //   }
+  // };
 
   const onAction = async (args: any) => {
     switch (args.requestType) {

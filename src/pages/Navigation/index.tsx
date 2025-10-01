@@ -587,8 +587,7 @@ const Navigation = () => {
       }
     }
   };
-
-  const createProjectContent = (
+    const createProjectContent = (
     <div style={{ width: 280 }}>
       <p className="mb-1">Project Name</p>
       <Input
@@ -597,7 +596,7 @@ const Navigation = () => {
         className="mb-2"
         readOnly={createLoading}
       />
-
+ 
       <p className="mb-1">Project Owner</p>
       <Select value={owner} onChange={setOwner} className="mb-6 w-full">
         <Select.Option key={0} value={0}>
@@ -609,12 +608,40 @@ const Navigation = () => {
           </Select.Option>
         ))}
       </Select>
-
+ 
       <Button loading={createLoading} onClick={onCreate} block>
         Create
       </Button>
     </div>
   );
+
+  // const createProjectContent = (
+  //   <div style={{ width: 280 }}>
+  //     <p className="mb-1">Project Name</p>
+  //     <Input
+  //       value={name}
+  //       onChange={(e) => setName(e.target.value)}
+  //       className="mb-2"
+  //       readOnly={createLoading}
+  //     />
+
+  //     <p className="mb-1">Project Owner</p>
+  //     <Select value={owner} onChange={setOwner} className="mb-6 w-full">
+  //       <Select.Option key={0} value={0}>
+  //         No Owner
+  //       </Select.Option>
+  //       {owners.map((r: any) => (
+  //         <Select.Option key={r["id"]} value={r["id"]}>
+  //           {r["name"]}
+  //         </Select.Option>
+  //       ))}
+  //     </Select>
+
+  //     <Button loading={createLoading} onClick={onCreate} block>
+  //       Create
+  //     </Button>
+  //   </div>
+  // );
 
   const content =
     tab === null ? (
@@ -639,7 +666,7 @@ const Navigation = () => {
     <div className="d-flex flex-column gap-2 pt-5 pb-4 h-full">
       <div className="d-flex justify-between items-center gap-2 nogrow noshrink">
         <div className="d-flex items-center" data-driver="project-selector">
-          <FormLabel label="Project">
+          {/* <FormLabel label="Project">
             <Select
               value={currentProject["project_id"]}
               onChange={onChangeProject}
@@ -657,24 +684,81 @@ const Navigation = () => {
                 </Select.Option>
               ))}
             </Select>
+          </FormLabel> */}
+          <FormLabel label="Project">
+
+            <Select
+
+              value={currentProject["project_id"]}
+
+              onChange={onChangeProject}
+
+              style={{ width: 260 }}
+
+              showSearch
+
+              placeholder="Search projects..."
+
+              optionFilterProp="label"
+
+            >
+
+              {projects.map((project: any) => {
+
+                const label = `${
+
+                  project.project_status !== "Open" ? "[Closed] " : ""
+
+                }${project.project_name}`;
+
+
+
+                return (
+
+                  <Select.Option
+
+                    key={project.project_id}
+
+                    value={project.project_id}
+
+                    label={label}
+
+                  >
+
+                    {project.project_status !== "Open" && (
+
+                      <span className="text-warning">[Closed] </span>
+
+                    )}
+
+                    {project.project_name}
+
+                  </Select.Option>
+
+                );
+
+              })}
+
+            </Select>
+
           </FormLabel>
 
           <div data-driver="new-project">
             <Popover
-              content={createProjectContent}
-              title="Create Project"
-              trigger="click"
-              open={isOpen}
-              onOpenChange={setIsOpen}
-            >
-              <IconButton tooltip="New Project">
-                <img
-                src={`${process.env.REACT_APP_BASE_URL || ""}/icons/icon-new_project.svg`}
-                  alt="New Project"
-                  width="20"
-                />
-              </IconButton>
-            </Popover>
+            content={createProjectContent}
+            title="Create Project"
+            trigger="click"
+            open={isOpen}
+            onOpenChange={setIsOpen}
+          >
+            <IconButton tooltip="New Project">
+              <img
+                src="/icons/icon-new_project.svg"
+                alt="New Project"
+                width="20"
+              />
+            </IconButton>
+          </Popover>
           </div>
         </div>
 

@@ -22,10 +22,10 @@ const CriticalPathTab = () => {
   const { currentProject } = useContext(GlobalContext);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const processData = (tasks: any[]) => {
+  /*const processData = (tasks: any[]) => {
     const taskMap: any = {};
 
-    tasks.sort((a: any, b: any) => a.TaskIndex - b.TaskIndex);
+    tasks.sort((a: any, b: any) => a.TaskId - b.TaskId);
 
     tasks.forEach((task: any) => {
       task.subtasks = [];
@@ -51,7 +51,43 @@ const CriticalPathTab = () => {
     });
 
     return out;
-  };
+  };*/
+  // sort by task ascending - Raji
+  const processData = (tasks: any[]) => {
+  const taskMap: any = {};
+
+  // Sort tasks by TaskID ascending
+  tasks.sort((a: any, b: any) => a.TaskID - b.TaskID);
+
+  tasks.forEach((task: any) => {
+    task.subtasks = [];
+
+    // Set StartDate and EndDate
+    task.StartDate = task.StartDate ? new Date(task.StartDate) : null;
+    task.EndDate = task.EndDate ? new Date(task.EndDate) : null;
+
+    taskMap[task.TaskID] = task;
+  });
+
+  const out: any[] = [];
+
+  tasks.forEach((task) => {
+    if (!task.ParentTaskId || task.ParentTaskId === 0) {
+      out.push(task);
+    } else {
+      const parentTask = taskMap[task.ParentTaskId];
+      if (parentTask) {
+        parentTask.subtasks.push(task);
+      } else {
+        // If parent not found, push to root
+        out.push(task);
+      }
+    }
+  });
+
+  return out;
+};
+
 
   const fetchTasks = async () => {
     if (!currentProject["project_id"]) {

@@ -1,3 +1,4 @@
+// raji issue 3 and 4 #489  #336 to 353
 import { useEffect, useState, useContext, useRef } from "react";
 import { message } from "antd";
 import {
@@ -333,19 +334,25 @@ const ResourceAllocationTab = () => {
     return props.taskData.Progress + "%";
   };
 
-  const resourcesTemplate = (props: any) => {
-    if (!props.taskData.resources || !Array.isArray(props.taskData.resources)) {
-      return null;
-    }
-    
-    return props.taskData.resources
-      .filter((r: any) => r && r.name)
-      .map((r: any) => (
+ const resourcesTemplate = (props: any) => {
+  if (!props.taskData.resources || !Array.isArray(props.taskData.resources)) {
+    return null;
+  }
+
+  const validResources = props.taskData.resources.filter((r: any) => r && r.name);
+
+  return (
+    <div className="resources-container">
+      {validResources.map((r: any) => (
         <div key={r.id} className="resource">
           &nbsp;&nbsp;&nbsp;{r.name}&nbsp;&nbsp;&nbsp;
         </div>
-      ));
-  };
+      ))}
+      {validResources.length > 0 && <span className="resource-plus" title="Double click to add more">+</span>}
+    </div>
+  );
+};
+
 
   const hoursChargedTemplate = (props: any) => {
     if (
@@ -469,7 +476,12 @@ const ResourceAllocationTab = () => {
           ></ColumnDirective>
           <ColumnDirective
             field="resources"
-            headerText="Resources"
+             headerTemplate={() => (
+    <>
+      Resources <br />
+      (Double click  specific row to see details)
+    </>
+  )}
             width={300}
             template={resourcesTemplate}
             clipMode="EllipsisWithTooltip"
@@ -486,16 +498,21 @@ const ResourceAllocationTab = () => {
             textAlign="Right"
             allowEditing={false}
           ></ColumnDirective>
-          <ColumnDirective
+          {/*<ColumnDirective
             field="HoursLeft"
             headerText="HoursLeft"
             allowEditing={false}
             template={hoursLeftTemplate}
             textAlign="Right"
-          ></ColumnDirective>
+          ></ColumnDirective>*/}
           <ColumnDirective
             field="Milestone"
-            headerText="Milestone"
+            headerTemplate={() => (
+    <>
+      Milestone <br />
+      (Double click  specific row to see details)
+    </>
+  )}
             editType="dropdownedit"
             width="120"
             template={milestoneTemplate}
