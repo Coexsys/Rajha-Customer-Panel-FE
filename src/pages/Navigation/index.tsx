@@ -1,6 +1,6 @@
 import { useState, useContext, useEffect, useRef } from "react";
-import { useLocation } from "react-router-dom";
-import { Popover, Input, DatePicker, Select, message } from "antd";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Popover, Input, DatePicker, Select, message, Modal } from "antd";
 import { Tabs, Tab, FormLabel, Button } from "../../components/common";
 import {
   MainTab,
@@ -47,6 +47,11 @@ const Navigation = () => {
   const [owner, setOwner] = useState<number>(0);
   const [createLoading, setCreateLoading] = useState<boolean>(false);
 
+  const [showWarning, setShowWarning] = useState<boolean>(false);
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
+  const mainTabRef = useRef<any>(null);
+  const navigate = useNavigate();
+
   // Edit Project
   const [setting, setSetting] = useState<any>({
     id: currentProject["project_id"],
@@ -65,29 +70,56 @@ const Navigation = () => {
     try {
       // Update the profile locally first
       setProfile((prev: any) => ({ ...prev, show_tour: 0 }));
-      
+
       // You can also make an API call here to persist the change
       // Example:
       // await request.post("profile/update", { showtour: 0 });
-      
+
       console.log('✅ Updated profile.show_tour to 0');
     } catch (error) {
       console.error('❌ Failed to update showtour flag:', error);
     }
   };
 
+  const handleTabChange = (newTab: string | null) => {
+    const hasUnsavedChanges = mainTabRef.current?.checkUnsavedChanges();
+    console.log(hasUnsavedChanges);
+
+    if (hasUnsavedChanges && tab !== newTab) {
+      setPendingTab(newTab);
+      setShowWarning(true);
+    } else {
+      // Navigate directly if no unsaved changes
+      navigateToTab(newTab);
+    }
+  };
+  const navigateToTab = (newTab: string | null) => {
+    const href = newTab === null ? "/navigation" : `/navigation?tab=${newTab}`;
+    navigate(href);
+  };
+  const handleSaveAndContinue = async () => {
+    // Trigger save in MainTab
+    if (mainTabRef.current?.saveTasks) {
+      await mainTabRef.current.saveTasks();
+    }
+    setShowWarning(false);
+    if (pendingTab !== null) {
+      navigateToTab(pendingTab);
+    }
+  };
+
   // Enhanced tour function
   const startTour = () => {
     console.log('🚀 Navigation: Starting tour...');
-    
+
     // Prevent multiple tour instances
     if (tourTriggered.current) {
       console.log('🚫 Tour already triggered, skipping');
       return;
     }
-    
+
     tourTriggered.current = true;
-    
+
     // Small delay to ensure all elements are rendered
     setTimeout(() => {
       if (!isMounted.current) {
@@ -103,7 +135,7 @@ const Navigation = () => {
       const projectSettingsExists = document.querySelector('[data-driver="project-settings"]');
       const projectTabsExists = document.querySelector('[data-driver="project-tabs"]');
       const mainContentExists = document.querySelector('[data-driver="main-content"]');
-      
+
       console.log('🔍 Navigation: Element availability check:', {
         navbar: !!navbarExists,
         projectSelector: !!projectSelectorExists,
@@ -111,16 +143,16 @@ const Navigation = () => {
         projectTabs: !!projectTabsExists,
         mainContent: !!mainContentExists
       });
-      
+
       const steps = [];
-      
+
       // Welcome step
       steps.push({
         element: 'body',
         popover: {
           title: 'Welcome to Project Management Workbench!',
-          description: navbarExists 
-            ? 'This tour will guide you through the navigation tabs and project management interface.' 
+          description: navbarExists
+            ? 'This tour will guide you through the navigation tabs and project management interface.'
             : 'This tour will guide you through the project management interface.',
           side: 'top',
           align: 'center'
@@ -271,7 +303,7 @@ const Navigation = () => {
   // Individual tab tour
   const startTabTour = (tabName: string) => {
     console.log('🎯 Navigation: Starting tab tour for:', tabName);
-    
+
     const tabConfigs: { [key: string]: { title: string; description: string; element: string } } = {
       'main': {
         title: 'Main View',
@@ -365,8 +397,8 @@ const Navigation = () => {
     });
 
     // Check if we should auto-trigger the tour
-    const shouldAutoTrigger = profile && 
-      (profile.show_tour === 1 || profile.show_tour === "1") && 
+    const shouldAutoTrigger = profile &&
+      (profile.show_tour === 1 || profile.show_tour === "1") &&
       !tourTriggered.current &&
       (window.location.pathname.includes('/navigation') || window.location.pathname.includes('/psa/navigation'));
 
@@ -384,10 +416,10 @@ const Navigation = () => {
   // Event listeners - Listen for ALL possible tour events
   useEffect(() => {
     console.log('🔗 Navigation: Setting up tour event listeners');
-    
+
     const handleTourEvent = (event: CustomEvent) => {
       console.log('🎯 Navigation: Tour event received:', event.type, event.detail);
-      
+
       if (event.detail?.tabName) {
         startTabTour(event.detail.tabName);
       } else {
@@ -398,11 +430,11 @@ const Navigation = () => {
     // Listen for all possible tour event names
     const tourEvents = [
       'startTour',
-      'startNavigationTour', 
+      'startNavigationTour',
       'startCombinedTour',
       'startMainTour'
     ];
-    
+
     tourEvents.forEach(eventName => {
       window.addEventListener(eventName, handleTourEvent as EventListener);
     });
@@ -421,11 +453,11 @@ const Navigation = () => {
   // Notify that navigation is loaded and ready
   useEffect(() => {
     console.log('📢 Navigation: Component mounted, notifying header');
-    
+
     // Notify header that navigation is loaded and ready
     const notifyHeader = () => {
       window.dispatchEvent(new CustomEvent('navigationLoaded', {
-        detail: { 
+        detail: {
           page: 'navigation',
           ready: true,
           currentProject: currentProject?.project_name,
@@ -436,7 +468,7 @@ const Navigation = () => {
 
       // Also dispatch legacy event for compatibility
       window.dispatchEvent(new CustomEvent('navigationPageLoaded', {
-        detail: { 
+        detail: {
           ready: true,
           timestamp: Date.now()
         }
@@ -445,7 +477,7 @@ const Navigation = () => {
 
     // Small delay to ensure all DOM elements are ready
     setTimeout(notifyHeader, 200);
-    
+
     // Also notify immediately
     notifyHeader();
   }, [currentProject, projects]);
@@ -462,7 +494,7 @@ const Navigation = () => {
   useEffect(() => {
     (window as any).startNavigationTour = startTour;
     (window as any).startTabTour = startTabTour;
-    
+
     console.log('🌐 Navigation: Global tour functions registered');
   }, []);
 
@@ -587,7 +619,7 @@ const Navigation = () => {
       }
     }
   };
-    const createProjectContent = (
+  const createProjectContent = (
     <div style={{ width: 280 }}>
       <p className="mb-1">Project Name</p>
       <Input
@@ -596,7 +628,7 @@ const Navigation = () => {
         className="mb-2"
         readOnly={createLoading}
       />
- 
+
       <p className="mb-1">Project Owner</p>
       <Select value={owner} onChange={setOwner} className="mb-6 w-full">
         <Select.Option key={0} value={0}>
@@ -608,7 +640,7 @@ const Navigation = () => {
           </Select.Option>
         ))}
       </Select>
- 
+
       <Button loading={createLoading} onClick={onCreate} block>
         Create
       </Button>
@@ -645,7 +677,7 @@ const Navigation = () => {
 
   const content =
     tab === null ? (
-      <MainTab />
+      <MainTab ref={mainTabRef} />
     ) : tab === "resource_allocation" ? (
       <ResourceAllocationTab />
     ) : tab === "resource_view" ? (
@@ -705,11 +737,9 @@ const Navigation = () => {
 
               {projects.map((project: any) => {
 
-                const label = `${
+                const label = `${project.project_status !== "Open" ? "[Closed] " : ""
 
-                  project.project_status !== "Open" ? "[Closed] " : ""
-
-                }${project.project_name}`;
+                  }${project.project_name}`;
 
 
 
@@ -745,20 +775,20 @@ const Navigation = () => {
 
           <div data-driver="new-project">
             <Popover
-            content={createProjectContent}
-            title="Create Project"
-            trigger="click"
-            open={isOpen}
-            onOpenChange={setIsOpen}
-          >
-            <IconButton tooltip="New Project">
-              <img
-                src="/icons/icon-new_project.svg"
-                alt="New Project"
-                width="20"
-              />
-            </IconButton>
-          </Popover>
+              content={createProjectContent}
+              title="Create Project"
+              trigger="click"
+              open={isOpen}
+              onOpenChange={setIsOpen}
+            >
+              <IconButton tooltip="New Project">
+                <img
+                  src="/icons/icon-new_project.svg"
+                  alt="New Project"
+                  width="20"
+                />
+              </IconButton>
+            </Popover>
           </div>
         </div>
 
@@ -822,48 +852,55 @@ const Navigation = () => {
       <div className="d-flex flex-column flex-auto overflow-hidden">
         <div data-driver="project-tabs">
           <Tabs>
-            <Tab href="/navigation" label="Main" active={tab === null} data-driver="tab-main" />
+            <Tab href="/navigation" label="Main" active={tab === null} data-driver="tab-main" onClick={() => handleTabChange(null)} />
             <Tab
               href="/navigation?tab=resource_allocation"
               label="Assign Resources"
               active={tab === "resource_allocation"}
               data-driver="tab-resource-allocation"
+              onClick={() => handleTabChange("resource_allocation")}
             />
             <Tab
               href="/navigation?tab=resource_view"
               label="Resource View"
               active={tab === "resource_view"}
               data-driver="tab-resource-view"
+              onClick={() => handleTabChange("resource_view")}
             />
             <Tab
               href="/navigation?tab=kanban"
               label="Kanban"
               active={tab === "kanban"}
               data-driver="tab-kanban"
+              onClick={() => handleTabChange("kanban")}
             />
             <Tab
               href="/navigation?tab=tasktimeline"
               label="TaskTimeline"
               active={tab === "tasktimeline"}
               data-driver="tab-tasktimeline"
+              onClick={() => handleTabChange("tasktimeline")}
             />
             <Tab
               href="/navigation?tab=baseline"
               label="Baseline"
               active={tab === "baseline"}
               data-driver="tab-baseline"
+              onClick={() => handleTabChange("baseline")}
             />
             <Tab
               href="/navigation?tab=critical_path"
               label="Critical Path"
               active={tab === "critical_path"}
               data-driver="tab-critical-path"
+              onClick={() => handleTabChange("critical_path")}
             />
             <Tab
               href="/navigation?tab=performance"
               label="Performance"
               active={tab === "performance"}
               data-driver="tab-performance"
+              onClick={() => handleTabChange("performance")}
             />
           </Tabs>
         </div>
@@ -874,6 +911,30 @@ const Navigation = () => {
       <div data-driver="comments">
         <Comment />
       </div>
+
+      <Modal
+        title="Unsaved Changes Warning"
+        open={showWarning}
+        onCancel={() => setShowWarning(false)}
+        footer={[
+          <Button key="cancel" onClick={() => setShowWarning(false)}>
+            Cancel
+          </Button>,
+          <Button
+            key="save"
+            variant="primary"
+            onClick={handleSaveAndContinue}
+            className="mx-4"
+          >
+            Save & Continue
+          </Button>,
+        ]}
+        width={500}
+      >
+        <p className="text-lg mb-4">
+          You have unsaved records in the current work area. Please save them before leaving this section.
+        </p>
+      </Modal>
     </div>
   );
 };

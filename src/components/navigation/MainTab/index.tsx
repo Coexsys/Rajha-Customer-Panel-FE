@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, useRef } from "react";
+import { useContext, useEffect, useState, useRef, forwardRef, useImperativeHandle } from "react";
 import { message } from "antd";
 import {
   GanttComponent,
@@ -25,11 +25,13 @@ import type { ClickEventArgs } from "@syncfusion/ej2-navigations";
 import { GlobalContext } from "../../../lib/context";
 import request from "../../../lib/request";
 
-const MainTab = () => {
-  const ganttRef = useRef<GanttComponent>(null);
+const MainTab = forwardRef<any>((props, ref) => {
+   const ganttRef = useRef<GanttComponent>(null);
   const { currentProject } = useContext(GlobalContext);
   const [loading, setLoading] = useState<boolean>(true);
   const [visibleAllocation, setVisibleAllocation] = useState<boolean>(true);
+
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState<boolean>(false);
 
   const processData = (tasks: any[]) => {
     const taskMap: Record<number, any> = {};
@@ -151,6 +153,8 @@ const MainTab = () => {
         ["save_changes", "reset_changes"],
         false
       );
+      setHasUnsavedChanges(false);
+      message.success("Changes saved successfully");
     } catch (error: any) {
       message.error(error.message || "Something went wrong");
       ganttRef.current?.toolbarModule.enableItems(
@@ -337,6 +341,22 @@ const MainTab = () => {
   //   }
   // };
 
+  // const onAction = async (args: any) => {
+  //   switch (args.requestType) {
+  //     case "add":
+  //     case "save":
+  //     case "delete":
+  //     case "indented":
+  //     case "outdented":
+  //     case "rowDropped":
+  //       ganttRef.current?.toolbarModule.enableItems(
+  //         ["save_changes", "reset_changes"],
+  //         true
+  //       );
+  //       break;
+  //   }
+  // };
+
   const onAction = async (args: any) => {
     switch (args.requestType) {
       case "add":
@@ -349,9 +369,21 @@ const MainTab = () => {
           ["save_changes", "reset_changes"],
           true
         );
+        setHasUnsavedChanges(true);
         break;
     }
   };
+
+  // Function to check if there are unsaved changes
+  const checkUnsavedChanges = () => {
+    return hasUnsavedChanges;
+  };
+
+  // Expose functions to parent component
+  useImperativeHandle(ref, () => ({
+    checkUnsavedChanges,
+    saveTasks,
+  }));
 
   return (
     <div className="relative h-full">
@@ -468,6 +500,11 @@ const MainTab = () => {
       </Overlay>
     </div>
   );
-};
+});
 
 export { MainTab };
+
+// Export the checkUnsavedChanges function for use in parent components
+export const checkUnsavedChanges = (mainTabRef: any) => {
+  return mainTabRef?.current?.checkUnsavedChanges();
+};

@@ -17,10 +17,18 @@ export interface TabProps {
   onClick?: () => void;
 }
 
-export const Tab = ({ href, label, active = false }: TabProps) => {
+export const Tab = ({ href, label, active = false, onClick }: TabProps) => {
+  const handleClick = (e: React.MouseEvent) => {
+    if (onClick) {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <Link
       to={href}
+      onClick={handleClick}
       className={clsx(
         "tab-item",
         active ? "active text-primary" : "text-secondary"
@@ -30,3 +38,17 @@ export const Tab = ({ href, label, active = false }: TabProps) => {
     </Link>
   );
 };
+
+// export const Tab = ({ href, label, active = false, onClick }: TabProps) => {
+//   return (
+//     <Link
+//       to={href}
+//       className={clsx(
+//         "tab-item",
+//         active ? "active text-primary" : "text-secondary"
+//       )}
+//     >
+//       {label}
+//     </Link>
+//   );
+// };
